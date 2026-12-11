@@ -1,12 +1,16 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { duckAmbient, startAmbient, stopAmbient } from '../audio/ambient'
 import { hasClip, loadAudioIndex, onDuck, pause, play, resume, stop, useGuide, type GuideLang } from '../audio/guide'
+import { MH, MW } from '../art/murals'
 import { HOTSPOTS } from '../data/content'
+import { photoCanvas, usePhotos, wallPhoto } from '../data/photos'
+import { PHOTO_SPOTS, photoRectToMural } from '../data/photoSpots'
 import { NARRATION } from '../data/narration'
 import type { RoomId } from '../data/types'
 import { PACKS, Ruby, useI18n, type Lang } from '../i18n'
 import { useStore, type RoyalSide } from '../store'
+import { Crop } from './ui'
 
 export const guideLang = (l: Lang): GuideLang => (l === 'zhuz' ? 'zh' : l)
 
@@ -49,30 +53,70 @@ export function ListenButton({ nkey, compact }: { nkey: string; compact?: boolea
 }
 
 /** Live captions while the guide speaks; words light up in time with the AI voice */
+/** a small picture of the part being described: from the photograph when it is marked there, otherwise from the schematic */
+function CaptionThumb({ hkey }: { hkey: string }) {
+  const { wallPhotos, mode } = useStore()
+  const photos = usePhotos()
+  const h = HOTSPOTS.find(x => x.id === hkey)
+  const p = h && wallPhotos ? wallPhoto(photos, h.wall) : null
+  const spot = h && p ? PHOTO_SPOTS[h.wall].find(s => s.link === hkey) : undefined
+  const [cv, setCv] = useState<HTMLCanvasElement | null>(null)
+  useEffect(() => { let alive = true; setCv(null); if (p && spot) photoCanvas(p).then(c => alive && setCv(c)).catch(() => {}); return () => { alive = false } }, [p, spot])
+  if (!h) return null
+  const rect = p && spot ? photoRectToMural(spot, p.width, p.height, MW, MH) : h
+  if (p && spot && !cv) return <div className="h-[84px] w-[112px] shrink-0 rounded-sm bg-clay-900" />
+  return (
+    <Crop rect={rect} src={p && spot ? cv : null} wall={h.wall} mode={mode}
+      className="h-[84px] w-[112px] shrink-0 rounded-sm border border-bronze-400/40 object-cover" />
+  )
+}
+
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
 export function Captions() {
   const gs = useGuide()
-  const { lang, pinyinOn } = useI18n()
+  const { lang, pinyinOn, P, t } = useI18n()
+  const { tour } = useStore()
   const key = gs.key
   const second = key && lang === 'zhuz' ? NARRATION[key]?.uz : null
   const isZh = lang === 'zh' || lang === 'zhuz'
-  const progress = gs.words?.length ? Math.min(1, gs.time / (gs.words[gs.words.length - 1][2] || 1)) : 0
+  const total = gs.words?.length ? gs.words[gs.words.length - 1][2] || 1 : 0
+  const progress = total ? Math.min(1, gs.time / total) : 0
+  const isRoom = !!key?.startsWith('room-')
+  const title = key ? (isRoom ? P.rooms[key.slice(5) as RoomId]?.title : P.hs[key]?.title) : ''
+  const kicker = tour !== null ? `${t('audioGuide')} · ${tour + 1} / ${TOUR.length}` : t('audioGuide')
   return (
     <AnimatePresence>
       {gs.playing && (
         <motion.div className="pointer-events-none fixed inset-x-0 bottom-28 z-[45] flex justify-center px-3 sm:bottom-32"
           initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}>
-          <div className="pointer-events-auto w-[min(820px,100%)] rounded-sm border border-bronze-400/30 bg-clay-950/88 px-5 py-3 shadow-2xl backdrop-blur" role="status" aria-live="polite">
-            <p className={`text-center text-[17px] leading-relaxed text-sand-200 ${isZh && pinyinOn ? 'leading-[2.3]' : ''}`}>
-              {gs.words && !isZh
-                ? gs.words.map(([w, s], i) => <span key={i} className={gs.time >= s ? 'text-sand-200' : 'text-sand-400/70'}>{w}{' '}</span>)
-                : isZh && pinyinOn ? <Ruby text={gs.text} /> : gs.text}
-            </p>
-            {second && <p className="mt-1 text-center text-[15px] text-sand-300">{second}</p>}
-            <div className="mt-2 flex items-center gap-2">
-              {gs.words && <div className="h-0.5 flex-1 bg-bronze-400/20"><div className="h-0.5 bg-bronze-400" style={{ width: `${progress * 100}%` }} /></div>}
-              {!gs.words && <div className="flex-1" />}
-              <button className="btn h-9 min-h-9 w-9 text-sm" aria-label={gs.paused ? 'Resume' : 'Pause'} onClick={() => (gs.paused ? resume() : pause())}>{gs.paused ? '▶' : '❚❚'}</button>
-              <button className="btn h-9 min-h-9 w-9 text-sm" aria-label="Stop" onClick={() => stop()}>■</button>
+          <div className="pointer-events-auto relative w-[min(860px,100%)] overflow-hidden rounded-sm border border-bronze-400/40 bg-clay-950/92 shadow-2xl backdrop-blur" role="status" aria-live="polite">
+            {/* progress along the top edge */}
+            <div className="absolute inset-x-0 top-0 h-[3px] bg-bronze-400/15"><div className="h-full bg-gradient-to-r from-bronze-500 to-[#ffd08a] transition-[width] duration-200" style={{ width: `${progress * 100}%` }} /></div>
+            <div className="flex gap-4 px-4 pb-3 pt-4 sm:px-5">
+              {key && !isRoom && <div className="hidden sm:block"><CaptionThumb hkey={key} /></div>}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className={`eq ${gs.paused ? 'eq-paused' : ''}`} aria-hidden><i /><i /><i /><i /></span>
+                  <span className="font-caps text-[12px] tracking-wide text-bronze-400">{kicker}</span>
+                </div>
+                {title && <div className="mt-0.5 font-display text-[22px] leading-tight text-sand-200 sm:text-[24px]">{title}</div>}
+                <p className={`mt-1.5 text-[16px] leading-relaxed text-sand-200 sm:text-[17px] ${isZh && pinyinOn ? 'leading-[2.3]' : ''}`}>
+                  {gs.words && !isZh
+                    ? gs.words.map(([w, s0, e0], i) => {
+                        const now = gs.time >= s0 && gs.time < e0 + 0.08
+                        return <span key={i} className={`rounded-[3px] transition-colors duration-150 ${now ? 'bg-bronze-500/35 text-[#ffe2b0]' : gs.time >= s0 ? 'text-sand-200' : 'text-sand-400/60'}`}>{w}{' '}</span>
+                      })
+                    : isZh && pinyinOn ? <Ruby text={gs.text} /> : gs.text}
+                </p>
+                {second && <p className="mt-1 text-[15px] text-sand-300">{second}</p>}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 border-t border-bronze-400/15 px-4 py-2 sm:px-5">
+              {total > 0 && <span className="font-mono text-[12px] tabular-nums text-sand-400">{fmt(gs.time)} / {fmt(total)}</span>}
+              <div className="flex-1" />
+              <button className="btn h-9 min-h-9 w-9 text-sm" aria-label={gs.paused ? t('listen') : t('pauseAudio')} onClick={() => (gs.paused ? resume() : pause())}>{gs.paused ? '▶' : '❚❚'}</button>
+              <button className="btn h-9 min-h-9 w-9 text-sm" aria-label={t('stopAudio')} onClick={() => stop()}>■</button>
             </div>
           </div>
         </motion.div>

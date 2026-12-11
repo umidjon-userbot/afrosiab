@@ -289,11 +289,21 @@ function Markers() {
   useFrame(({ clock }) => {
     group.current?.children.forEach((m, i) => {
       const k = 1 + Math.sin(clock.elapsedTime * 2.2 + i) * 0.12
-      const focused = m.userData.link && m.userData.link === focus
-      m.scale.setScalar(focused ? 1.9 + Math.sin(clock.elapsedTime * 4) * 0.25 : m.userData.id === hover ? 1.5 : k)
+      // while a detail is being described, the spotlight shows it and the rings step back
+      m.visible = !focus
+      m.scale.setScalar(m.userData.id === hover ? 1.5 : k)
     })
   })
+  const focused: Mark | null = useMemo(() => {
+    if (!focus) return null
+    const m = marks.find(k => k.link === focus || k.id === focus)
+    if (m) return m
+    const h = HOTSPOTS.find(k => k.id === focus) // not yet marked on the photo: use the schematic position
+    return h ? { id: h.id, wall: h.wall, x: h.x, y: h.y, w: h.w, h: h.h, link: h.id, lost: false } : null
+  }, [focus, marks])
   return (
+    <>
+    {focused && <Spotlight key={focused.id} mark={focused} />}
     <group ref={group}>
       {marks.map(h => (
         <mesh key={h.id} userData={{ id: h.id, link: h.link }} position={hotspotWorld(h, 0.06)} rotation={[0, WALL_FRAME[h.wall].rot, 0]}
@@ -305,6 +315,54 @@ function Markers() {
         </mesh>
       ))}
     </group>
+    </>
+  )
+}
+
+/** Dims the rest of the wall and lights the part being described, with a soft warm edge. */
+function Spotlight({ mark }: { mark: Mark }) {
+  const f = WALL_FRAME[mark.wall]
+  const mat = useRef<THREE.MeshBasicMaterial>(null)
+  const light = useRef<THREE.PointLight>(null)
+  const tex = useMemo(() => {
+    const W = 1024, H = Math.round(1024 * MUR_H / MUR_W)
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H
+    const g = cv.getContext('2d')!
+    g.fillStyle = 'rgba(8,5,3,0.68)'; g.fillRect(0, 0, W, H)
+    const cx = (mark.x + mark.w / 2) * W, cy = (mark.y + mark.h / 2) * H
+    const rx = Math.max(mark.w * W * 0.72, 46), ry = Math.max(mark.h * H * 0.72, 46)
+    // soft hole
+    g.save(); g.translate(cx, cy); g.scale(rx, ry)
+    g.globalCompositeOperation = 'destination-out'
+    const hole = g.createRadialGradient(0, 0, 0.55, 0, 0, 1.15)
+    hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(1, 'rgba(0,0,0,0)')
+    g.fillStyle = hole; g.beginPath(); g.arc(0, 0, 1.15, 0, Math.PI * 2); g.fill()
+    g.restore()
+    // warm glow around the edge
+    g.save(); g.translate(cx, cy); g.scale(rx, ry)
+    g.globalCompositeOperation = 'source-over'
+    const glow = g.createRadialGradient(0, 0, 0.85, 0, 0, 1.12)
+    glow.addColorStop(0, 'rgba(255,200,120,0)'); glow.addColorStop(0.55, 'rgba(255,200,120,0.28)'); glow.addColorStop(1, 'rgba(255,200,120,0)')
+    g.fillStyle = glow; g.beginPath(); g.arc(0, 0, 1.12, 0, Math.PI * 2); g.fill()
+    g.restore()
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }, [mark])
+  useEffect(() => () => tex.dispose(), [tex])
+  const pos = useMemo(() => new THREE.Vector3(0, 0, 0.025).applyAxisAngle(new THREE.Vector3(0, 1, 0), f.rot).add(new THREE.Vector3(...f.pos)), [f])
+  const lp = useMemo(() => hotspotWorld(mark, 0.9), [mark])
+  useFrame((_, dt) => {
+    if (mat.current) mat.current.opacity = Math.min(1, mat.current.opacity + dt * 1.6)
+    if (light.current) light.current.intensity = Math.min(5, light.current.intensity + dt * 8)
+  })
+  return (
+    <>
+      <mesh position={pos} rotation={[0, f.rot, 0]} renderOrder={2}>
+        <planeGeometry args={[MUR_W, MUR_H]} />
+        <meshBasicMaterial ref={mat} map={tex} transparent opacity={0} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <pointLight ref={light} position={lp} color="#ffd9a0" intensity={0} distance={3.2} decay={1.5} />
+    </>
   )
 }
 
