@@ -14,7 +14,7 @@ import path from 'node:path'
 const API = 'https://commons.wikimedia.org/w/api.php'
 const UA = 'AfrosiabMemoryMuseum/1.0 (https://github.com/umidjon-userbot/afrosiab; static site build)'
 const OUT = path.resolve('public/photos')
-const MAX_FILES = 40
+const MAX_FILES = 70
 const THUMB_W = 2560
 
 /** Hand-picked files (exact Commons titles) with the hotspots they illustrate. */
@@ -37,7 +37,7 @@ const KEYWORDS = [
   [/tibet/i, ['w-tibetans']],
   [/boar|simurgh|roundel/i, ['w-roundels']],
   [/chaganian|chach|inscription/i, ['w-inscription', 'w-iranian']],
-  [/chinese (embass|emissar|envoy)|tang dynasty emissar|silk/i, ['w-chinese']],
+  [/chinese (embass|emissar|envoy|delegat)|tang dynasty emissar|bolts? of silk|cocoon/i, ['w-chinese']],
   [/turk/i, ['w-turks-r']],
   [/geese|goose/i, ['s-geese']],
   [/padam|procession|horse sacrifice|riderless/i, ['s-padam']],
@@ -48,7 +48,7 @@ const KEYWORDS = [
   [/east wall|india|krishna|turtle/i, ['e-sphere']],
 ]
 
-const SEARCHES = ['Afrasiab mural', 'Afrasiyab mural', 'Afrasiab murals Varkhuman', 'Afrosiab fresco', 'Afrasiab Ambassadors painting', 'Afrasiyab wall painting Samarkand']
+const SEARCHES = ['Afrasiab North Wall', 'Afrasiab South Wall', 'Afrasiab East Wall', 'Afrasiab West Wall', 'Afrasiab mural', 'Afrasiyab mural', 'Afrasiab murals Varkhuman', 'Afrosiab fresco', 'Afrasiab Ambassadors painting', 'Afrasiyab wall painting Samarkand']
 const CATEGORIES = ['Category:Afrasiab murals', 'Category:Afrasiyab museum paintings', 'Category:Paintings of the Ambassadors', 'Category:Afrasiyab Museum']
 
 const MUST = /afra|afro|varkhuman|ambassador|sogd/i
@@ -124,10 +124,11 @@ async function main() {
     if (!OK_LICENSE.test(lic) || BAD_LICENSE.test(lic.replace(/attribution/i, ''))) { console.log('  skip (licence)', lic, '|', title); continue }
     if (!curated && (!MUST.test(text) || !MURAL.test(text) || EXCLUDE.test(title))) continue
     const hotspots = new Set(curated?.hotspots ?? [])
-    for (const [re, hs] of KEYWORDS) if (re.test(text)) hs.forEach(h => hotspots.add(h))
+    const kw = `${title} ${desc.slice(0, 240)}`
+    for (const [re, hs] of KEYWORDS) if (re.test(kw)) hs.forEach(h => hotspots.add(h))
     let wall = curated?.wall
     const ar = ii.width / ii.height
-    if (!wall && ar > 2.4) for (const w of ['west', 'south', 'north', 'east']) if (new RegExp(`${w}(ern)? wall`, 'i').test(text)) wall = w
+    if (!wall && ar > 2.4) for (const w of ['west', 'south', 'north', 'east']) if (new RegExp(`${w}(ern)? wall`, 'i').test(title)) wall = w
     picked.push({ title, ii, lic, desc, hotspots: [...hotspots], wall, curated: !!curated })
   }
   picked.sort((a, b) => Number(b.curated) - Number(a.curated))
