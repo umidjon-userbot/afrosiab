@@ -176,7 +176,7 @@ export function RoomCard() {
     ],
     ambassadors: [
       { k: 'studyWest' as const, on: () => openViewer({ wall: 'west' }), primary: true },
-      { k: 'inscription' as const, on: () => openViewer({ wall: 'west', hotspot: 'w-inscription' }) },
+      { k: 'inOpen' as const, on: () => setPanel('inscription') },
       { k: 'cmpOpen' as const, on: () => openCompare('west') },
       { k: 'sgOpen' as const, on: () => setPanel('sogdian') },
     ],

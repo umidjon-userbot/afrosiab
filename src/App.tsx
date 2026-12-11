@@ -1,6 +1,7 @@
 import { CompareSheet } from './components/Compare'
 import { SogdianSheet } from './components/Sogdian'
 import { FrameSheet } from './components/Frame'
+import { InscriptionSheet } from './components/Inscription'
 import { AnimatePresence, motion } from 'framer-motion'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Hints, LampToast, Loading, ModeSwitch, MovePad, RoomCard, TopBar, ViewMenu } from './components/Chrome'
@@ -66,6 +67,7 @@ function Experience() {
         {panel === 'compare' && <CompareSheet key="compare" />}
         {panel === 'sogdian' && <SogdianSheet key="sogdian" />}
         {panel === 'frame' && <FrameSheet key="frame" />}
+        {panel === 'inscription' && <InscriptionSheet key="inscription" />}
         {panel === 'pano' && <Suspense key="pano" fallback={null}><PanoViewer /></Suspense>}
       </AnimatePresence>
       <AnimatePresence>{viewer && <MuralViewer key="viewer" v={viewer} />}</AnimatePresence>

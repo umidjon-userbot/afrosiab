@@ -92,6 +92,7 @@ export function SogdianSheet() {
             <p className="mt-1"><T k="sgAbout" /></p>
           </div>
         </section>
+        <button className="btn w-full justify-center px-4 py-3 text-[16px]" onClick={() => setPanel('inscription')}>📜 <T k="inOpen" inline /></button>
         <button className="btn w-full justify-center px-4 py-3 text-[16px]" onClick={() => setPanel('frame')}>📷 <T k="frOpen" inline /></button>
         <p className="text-[13px] text-sand-400"><T k="sgHonest" /></p>
       </div>
