@@ -78,7 +78,7 @@ export async function play(key: string, lang: GuideLang, fallbackText: string): 
     if (clip) {
       const a = new Audio(`./audio/${key}-${lang}.mp3`)
       audio = a
-      emit({ playing: true, paused: false, key, text: clip.words.map(w => w[0]).join(lang === 'zh' ? '' : ' '), words: clip.words, time: 0, source: 'ai' })
+      emit({ playing: true, paused: false, key, text: fallbackText || clip.words.map(w => w[0]).join(lang === 'zh' ? '' : ' '), words: clip.words, time: 0, source: 'ai' })
       const tick = () => { if (audio === a) { emit({ time: a.currentTime }); raf = requestAnimationFrame(tick) } }
       a.onended = () => { if (audio === a) { audio = null; stop() } }
       a.onerror = () => { if (audio === a) { audio = null; speak(key, lang, fallbackText) } }
@@ -89,7 +89,9 @@ export async function play(key: string, lang: GuideLang, fallbackText: string): 
 
 function speak(key: string, lang: GuideLang, text: string) {
   const synth = window.speechSynthesis
-  if (!synth || !text) {
+  // Only use the browser voice if it really speaks this language — a foreign voice reading Uzbek/Chinese sounds wrong
+  const voice = synth?.getVoices().find(v => v.lang.toLowerCase().startsWith(TTS_LANG[lang].slice(0, 2)))
+  if (!synth || !text || !voice) {
     // no voice at all: show the caption for a reading-time period
     emit({ playing: true, paused: false, key, text, words: null, time: 0, source: null })
     const ms = Math.min(20000, 2500 + text.length * 55)
@@ -99,8 +101,7 @@ function speak(key: string, lang: GuideLang, text: string) {
   }
   const u = new SpeechSynthesisUtterance(text)
   u.lang = TTS_LANG[lang]
-  const voice = synth.getVoices().find(v => v.lang.toLowerCase().startsWith(TTS_LANG[lang].slice(0, 2)))
-  if (voice) u.voice = voice
+  u.voice = voice
   u.rate = 0.95
   u.onend = () => { if (state.key === key) stop() }
   u.onerror = () => { if (state.key === key) stop() }

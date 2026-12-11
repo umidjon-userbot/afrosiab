@@ -28,9 +28,9 @@ export const WALLS: Record<WallId, WallInfo> = {
     name: 'South wall',
     theme: 'Samarkand and its royal ancestors',
     summary:
-      'A ceremonial procession usually read as part of the Iranian New Year (Nowruz) rites: riders, a camel carrying two men with sacrificial maces, a riderless horse and four geese led by men wearing the padām mask of Zoroastrian priests, and a larger-than-life rider — generally identified as King Varkhuman.',
+      'A ceremonial procession usually read as part of the Iranian New Year (Nowruz) rites. A white elephant leads it, followed by mounted ladies, a camel carrying two men with sacrificial maces, a riderless horse and four geese led by men wearing the padām mask of Zoroastrian priests, and a larger-than-life rider — generally identified as King Varkhuman.',
     preservation:
-      'Partly preserved. The upper parts of the riders are largely lost; the order of groups shown here follows published descriptions but is simplified.',
+      'Partly preserved. The upper parts of the riders are largely lost. The schematic rendering simplifies the order of the groups and does not draw the white elephant; switch on the photograph to see it.',
     sources: [SRC.iranica, SRC.smithsonian],
   },
   north: {
@@ -104,7 +104,7 @@ export const HOTSPOTS: Hotspot[] = [
     title: 'The Sogdian inscription', categories: ['inscription', 'clothing'], evidence: 'surviving',
     visible: 'Columns of script painted across a pale robe. In this rendering the strokes are abstract and NOT legible Sogdian.',
     context:
-      'A Sogdian inscription on the wall names King Varkhuman. In the standard translation it begins: “When King Varkhuman Unash came to him, [the ambassador] opened his mouth…”, and speaks of Pukarzate, chancellor (dapirpat) of Chaghaniyan, and of the chancellor of Chach. How exactly the text relates to the painted scene is disputed.',
+      'A Sogdian inscription on the wall names King Varkhuman. A widely cited translation begins: “When King Varkhuman Unash came to him, [the ambassador] opened his mouth…”, and speaks of Pukarzate, chancellor (dapirpat) of Chaghaniyan, and of the chancellor of Chach. How exactly the text relates to the painted scene is disputed.',
     sources: [SRC.iranica, SRC.smithsonian, SRC.wiki],
   }),
   H({
@@ -228,7 +228,7 @@ export const HOTSPOTS: Hotspot[] = [
     title: 'The leopard hunt', categories: ['people', 'animals'], evidence: 'debated',
     visible: 'A large mounted hunter spears a leaping leopard; other riders follow.',
     context:
-      'Riders hunt wild cats. The larger hunter spearing a leopard may be the Tang emperor Gaozong, but the identification is debated. Hunting was a classic image of royal power across Eurasia.',
+      'Riders hunt wild cats. The larger hunter spearing a leopard may be the Tang emperor Gaozong; others identify him as Taizong. The identification is debated. Hunting was a classic image of royal power across Eurasia.',
     sources: [SRC.iranica, SRC.smithsonian],
   }),
   H({
@@ -303,7 +303,7 @@ export const ROOMS: RoomInfo[] = [
   {
     id: 'discovery', num: '01', title: 'The Discovery', kicker: 'Afrasiab, Samarkand · 1965',
     intro:
-      'Afrasiab is the mound of pre-Mongol Samarkand. In 1965, a road cut through it exposed the painted walls of a reception hall — Room 1 of Sector 23, soon called the Hall of the Ambassadors. Walk the entrance gallery, then step through the doorway into the hall.',
+      'Afrasiab is the mound of pre-Mongol Samarkand. In 1965, a road cut through it exposed the painted walls of a reception hall — Room 1 of Sector 23, which scholars named the Hall of the Ambassadors. Walk the entrance gallery, then step through the doorway into the hall.',
   },
   {
     id: 'ambassadors', num: '02', title: 'The Ambassadors', kicker: 'West wall · mid-7th century',
@@ -347,7 +347,7 @@ export const TIMELINE: TimelineEntry[] = [
   { id: 't9', date: 'Early 20th c.', sortYear: 1910, certainty: 'approximate', era: 'discovery',
     title: 'First painted fragments', text: 'Fragments of wall painting are found on the site decades before the main discovery.', source: SRC.iranica },
   { id: 't10', date: '1965', sortYear: 1965, certainty: 'established', era: 'discovery',
-    title: 'The road cut', text: 'Construction of a road through the middle of the mound uncovers the murals of Sector 23; some parts are destroyed in the process. L. I. Al’baum excavates and names Room 1 the “Hall of the Ambassadors”.', source: SRC.iranica },
+    title: 'The road cut', text: 'Construction of a road through the middle of the mound uncovers the murals of Sector 23; some parts are destroyed in the process. L. I. Al’baum excavates the site; with V. A. Shishkin he proposes the name “Hall of the Ambassadors” for Room 1.', source: SRC.iranica },
   { id: 't11', date: '24 Oct 1970', sortYear: 1970, certainty: 'established', era: 'museum',
     title: 'The Afrasiab Museum opens', text: 'A museum by architect Bagdasar Arzumanyan opens on the mound for Samarkand’s 2,500th anniversary; the detached and restored paintings are displayed there.', source: SRC.museum },
   { id: 't12', date: '1975', sortYear: 1975, certainty: 'established', era: 'discovery',

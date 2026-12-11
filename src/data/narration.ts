@@ -16,7 +16,7 @@ export const NARRATION: Record<string, { uz: string; zh: string }> = {
     zh: '南墙上，撒马尔罕国王拂呼缦在诺鲁孜节前往祖庙：有骑马的贵妇、骆驼、无人骑的马和四只鹅。对面的北墙是中国宫廷：船上的皇后和猎豹的场面。',
   },
   'room-daily': {
-    uz: "Endi podshohlardan ko'zni olib, mayda detallarga qarang: marvarid gulbargli ipak to'nlar, turklarning uzun o'rimlari, koreys elchilarining patli qalpoqlari, tuya, g'ozlar va qayiqdagi sozandalar. Bular o'sha davr hayotining tirik guvohlari.",
+    uz: "Endi podshohlardan ko'zni olib, mayda detallarga qarang: marvarid hoshiyali medalyonli ipak to'nlar, turklarning uzun o'rimlari, koreys elchilarining patli qalpoqlari, tuya, g'ozlar va qayiqdagi sozandalar. Bular o'sha davr hayotining tirik guvohlari.",
     zh: '现在看看细节：联珠纹丝袍、突厥人的长辫、高句丽使节的羽冠、骆驼、鹅和船上的乐师。它们是那个时代生活的鲜活见证。',
   },
   'room-restoration': {
@@ -29,8 +29,8 @@ export const NARRATION: Record<string, { uz: string; zh: string }> = {
   'w-chinese': { uz: "Xitoy elchilari ipak to'plari va bir shoda pilla ko'tarib kelmoqda. O'sha yillarda Tan imperatori Varxumanni hokim deb tan olgan.", zh: '中国使节捧着丝绸和一串蚕茧。那些年，唐高宗承认拂呼缦为撒马尔罕的统治者。' },
   'w-iranian': { uz: "Naqshli to'ndagi bu elchilar marjon keltirmoqda. Ular Chag'oniyon yoki Chochdan bo'lishi mumkin, lekin bu aniq emas.", zh: '身穿花纹长袍的使节献上项链。他们可能来自石汗那或石国，但并不确定。' },
   'w-inscription': { uz: "To'n ustidagi so'g'd yozuvi podsho Varxuman nomini tilga oladi va Chag'oniyon elchisining so'zlarini keltiradi.", zh: '长袍上的粟特文题记提到国王拂呼缦，并记下石汗那使节的话。' },
-  'w-roundels': { uz: "Marvarid halqali gulbarglar — so'g'd ipagining mashhur naqshi. Bunday matolar butun Yevrosiyoda qadrlangan.", zh: '联珠圈纹是粟特丝绸的著名纹样，这种织物在整个欧亚大陆都备受珍视。' },
-  'w-koreans': { uz: "Qalpog'ida ikki pat bor bu ikki kishi — Koreyadagi Koguryo davlati elchilari, eng uzoqdan kelgan mehmonlar.", zh: '帽上插着两根羽毛的是高句丽使节，他们是来自最远方的客人。' },
+  'w-roundels': { uz: "Marvarid hoshiyali medalyonlar — so'g'd ipagining mashhur naqshi. Bunday matolar butun Yevrosiyoda qadrlangan.", zh: '联珠圈纹是粟特丝绸的著名纹样，这种织物在整个欧亚大陆都备受珍视。' },
+  'w-koreans': { uz: "Qalpog'ida ikki pat bor bu ikki kishi — qadimgi Koreya davlati Koguryo elchilari, eng uzoqdan kelgan mehmonlar.", zh: '帽上插着两根羽毛的是高句丽使节，他们是来自最远方的客人。' },
   'w-tibetans': { uz: "Qoplon terisidagi bu tog'liklar qo'tos dumini sovg'a qilmoqda. Ba'zi olimlar ularni tibetliklar deb hisoblaydi.", zh: '身披豹皮的山地人献上牦牛尾。有学者认为他们是吐蕃人。' },
   'w-turks-r': { uz: "Chordana qurib o'tirgan turk zodagonlari oltin bilaguzuk taqqan. Ularning ko'pligi turklarning kuchini ko'rsatadi.", zh: '盘腿而坐的突厥贵族戴着金镯，人数之多显示出突厥的势力。' },
   's-temple': { uz: "Yurish shu ibodatxona tomon boradi. Ichidagi uch kishi kohinlar, tashqaridagi sovutli kishi qo'riqchi bo'lishi mumkin.", zh: '仪仗走向这座神庙。里面三人可能是祭司，外面穿铠甲的人可能是守卫。' },
@@ -46,7 +46,7 @@ export const NARRATION: Record<string, { uz: string; zh: string }> = {
   'n-hunt': { uz: "Katta ovchi sakrayotgan qoplonga nayza sanchmoqda. U Tan imperatori bo'lishi mumkin, ammo bu bahsli.", zh: '高大的猎手用长矛刺向跃起的豹子。他可能是唐朝皇帝，但有争议。' },
   'n-riders': { uz: "Ovga boshqa otliqlar ham qo'shilgan. Ularning boshlari saqlanmagan.", zh: '其他骑手也加入了狩猎，他们的头部没有保存下来。' },
   'e-caravan': { uz: "Sharqiy devorning shimoliy parchasida hindcha kiyimdagi karvon otlig'i ko'rinadi.", zh: '东墙北侧残片上可以看到身着印度服饰的商队骑者。' },
-  'e-sphere': { uz: "Ikki kishi halqali shar yonida turibdi. Bu armillyar sfera bo'lishi mumkin — Hindiston munajjimlar yurti sifatida tanilgan.", zh: '两个人站在带环的球体旁，那可能是浑仪，象征着占星家之国印度。' },
+  'e-sphere': { uz: "Ikki kishi halqali shar yonida turibdi. Bu armillyar sfera bo'lishi mumkin — Hindiston munajjimlar yurti sifatida tanilgan.", zh: '两个人站在带环的球体旁，那可能是浑仪，这与印度作为占星家之国的形象相符。' },
   'e-legs': { uz: "Eshik ustida faqat oyoqlar qolgan. Olimlar ularni uch xil talqin qiladi.", zh: '门上方只剩下几条腿，学者们对此有三种解读。' },
   'e-door': { uz: "Zalga shu eshikdan kirilgan. Kirgan kishi darhol elchilar devoriga ro'para bo'lgan.", zh: '人们从这扇门进入大厅，一进门就面对使节之墙。' },
   'e-turtle': { uz: "Suv bo'yida tiz cho'kkan kishi toshbaqa ustiga engashgan. Bu qadimgi hind dafn marosimi bilan bog'lanadi.", zh: '水边一人跪着俯身向龟，这被认为与古印度的丧葬仪式有关。' },
