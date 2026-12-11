@@ -12,7 +12,7 @@ export const NARRATION: Record<string, { uz: string; zh: string }> = {
     zh: '这是西墙，大厅的主墙。来自中国、高句丽、山地之国、石汗那和石国的使节，在突厥武士护送下走向中心。可惜中心画面没有保存下来，画的是谁至今仍有争议。',
   },
   'room-royal': {
-    uz: "Janubiy devorda Samarqand podshosi Varxuman Navro'z marosimida ajdodlar ibodatxonasiga yo'l oladi: otliq xonimlar, tuya, chavandozsiz ot va to'rt g'oz. Ro'parada, shimoliy devorda esa Xitoy saroyi: qayiqdagi imperatoritsa va qoplon ovi.",
+    uz: "Janubiy devorda Samarqand podshosi Varxuman Navro'z marosimida ajdodlar ibodatxonasiga yo'l oladi: otliq xonimlar, tuya, chavandozsiz ot va to'rt g'oz. Ro'parada, shimoliy devorda esa Xitoy saroyi: qayiqdagi imperator rafiqasi va qoplon ovi.",
     zh: '南墙上，撒马尔罕国王拂呼缦在诺鲁孜节前往祖庙：有骑马的贵妇、骆驼、无人骑的马和四只鹅。对面的北墙是中国宫廷：船上的皇后和猎豹的场面。',
   },
   'room-daily': {
@@ -39,7 +39,7 @@ export const NARRATION: Record<string, { uz: string; zh: string }> = {
   's-padam': { uz: "Og'zini niqob bilan yopgan kishilar zardushtiy kohinlar: ularning nafasi muqaddas olovni bulg'amasligi kerak.", zh: '用口罩遮住嘴的是琐罗亚斯德教祭司，他们的呼吸不能玷污圣火。' },
   's-geese': { uz: "Mana bu to'rt g'oz deyarli bir xil chizilgan — rassomlar trafaretdan foydalangan bo'lishi mumkin.", zh: '这四只鹅画得几乎一模一样，画家可能用了模板。' },
   's-king': { uz: "Eng katta otliq odatda podsho Varxuman deb hisoblanadi. Uning kattaligi martabasini bildiradi.", zh: '最大的骑者一般被认为是国王拂呼缦，他的体型表明了地位。' },
-  'n-boat': { uz: "Qush boshli qayiqdagi katta ayol ko'pincha Xitoy imperatoritsasi deb hisoblanadi; u baliqlarga yem berayotganga o'xshaydi.", zh: '鸟首船上那位较大的女子常被认为是中国皇后，她似乎在喂鱼。' },
+  'n-boat': { uz: "Qush boshli qayiqdagi katta ayol ko'pincha Xitoy imperatorining rafiqasi deb hisoblanadi; u baliqlarga yem berayotganga o'xshaydi.", zh: '鸟首船上那位较大的女子常被认为是中国皇后，她似乎在喂鱼。' },
   'n-musicians': { uz: "Qayiqda sozandalar o'tiribdi. So'g'd sozandalari Tan saroyida ham mashhur bo'lgan.", zh: '船上坐着乐师。粟特乐师在唐朝宫廷也很有名。' },
   'n-monster': { uz: "Qayiq ostida qanotli maxluq bor, ehtimol ajdaho. Hovuz suv jonivorlariga to'la.", zh: '船下有一只有翼的神兽，可能是龙。池中满是水生动物。' },
   'n-horses': { uz: "Otboqar ikki otni suvga olib bormoqda — saroy sahnasi yonidagi oddiy hayot lavhasi.", zh: '马夫牵着两匹马去饮水，这是宫廷场景旁的日常一幕。' },
