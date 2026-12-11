@@ -2,7 +2,7 @@
 // Every shape goes through Painter.shape so the same figure data can be drawn
 // as a coloured painting or as an archaeologist's line documentation.
 
-export type Mode = 'color' | 'line'
+export type Mode = 'color' | 'line' | 'mask'
 
 export const PAL = {
   lapis: '#22407a', lapisDeep: '#142a55', ochre: '#c27a36', red: '#9a2f22', redDeep: '#6e2018',
@@ -27,7 +27,10 @@ export class Painter {
     c.save()
     c.beginPath()
     build(c)
-    if (this.mode === 'line') {
+    if (this.mode === 'mask') {
+      c.fillStyle = '#fff'
+      c.fill()
+    } else if (this.mode === 'line') {
       c.fillStyle = '#efe7d4'
       c.fill()
       c.strokeStyle = '#2a2018'
@@ -53,7 +56,7 @@ export class Painter {
     c.save()
     c.beginPath()
     build(c)
-    c.strokeStyle = this.mode === 'line' ? '#2a2018' : color
+    c.strokeStyle = this.mode === 'line' ? '#2a2018' : this.mode === 'mask' ? '#fff' : color
     c.lineWidth = this.mode === 'line' ? Math.max(1.6, lw * 0.6) : lw
     c.lineCap = 'round'
     c.lineJoin = 'round'
@@ -62,7 +65,7 @@ export class Painter {
   }
   /** decorative detail – drawn only in colour mode (line drawings stay clean) */
   detail(fn: (c: CanvasRenderingContext2D) => void) {
-    if (this.mode === 'line') return
+    if (this.mode !== 'color') return
     const c = this.ctx
     c.save(); fn(c); c.restore()
   }

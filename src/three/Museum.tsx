@@ -1,7 +1,8 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { getMural, MH, MW } from '../art/murals'
+import { getMural, MH, MW, renderRelief } from '../art/murals'
+import { photoCanvas, usePhotos, wallPhoto, type Photo } from '../data/photos'
 import { HOTSPOTS } from '../data/content'
 import type { Hotspot, RenderMode, RoomId, WallId } from '../data/types'
 import { useStore, type RoyalSide } from '../store'
@@ -173,26 +174,41 @@ function CameraRig() {
   return null
 }
 
-function useMuralTexture(wall: WallId, mode: RenderMode) {
+function canvasTex(cv: HTMLCanvasElement, srgb = true) {
+  const t = new THREE.CanvasTexture(cv)
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+
+function useMuralTexture(wall: WallId, mode: RenderMode, photo: Photo | null) {
   const [tex, setTex] = useState<THREE.CanvasTexture | null>(null)
   useEffect(() => {
-    const cv = getMural(wall, mode, { transparentDoor: wall === 'east' })
-    const t = new THREE.CanvasTexture(cv)
-    t.colorSpace = THREE.SRGBColorSpace
-    t.anisotropy = 8
-    setTex(t)
-    return () => t.dispose()
-  }, [wall, mode])
+    let alive = true
+    let t: THREE.CanvasTexture | null = null
+    if (photo) {
+      photoCanvas(photo, 1).then(cv => { if (!alive) return; t = canvasTex(cv); setTex(t) })
+        .catch(() => { if (!alive) return; t = canvasTex(getMural(wall, mode, { transparentDoor: wall === 'east' })); setTex(t) })
+    } else {
+      t = canvasTex(getMural(wall, mode, { transparentDoor: wall === 'east' }))
+      setTex(t)
+    }
+    return () => { alive = false; t?.dispose() }
+  }, [wall, mode, photo])
   return tex
 }
 
 function Mural({ wall }: { wall: WallId }) {
-  const { mode, openViewer } = useStore()
-  const tex = useMuralTexture(wall, mode)
+  const { mode, openViewer, wallPhotos } = useStore()
+  const photos = usePhotos()
+  const photo = wallPhotos ? wallPhoto(photos, wall) : null
+  const tex = useMuralTexture(wall, mode, photo)
+  const relief = useMemo(() => canvasTex(renderRelief(wall), false), [wall])
   const f = WALL_FRAME[wall]
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (dragState.dragged || !e.uv) return
+    if (photo) { openViewer({ wall }); return }
     const u = e.uv.x, v = 1 - e.uv.y
     const hit = HOTSPOTS.filter(h => h.wall === wall && u >= h.x && u <= h.x + h.w && v >= h.y && v <= h.y + h.h)
       .sort((a, b) => a.w * a.h - b.w * b.h)[0]
@@ -203,7 +219,8 @@ function Mural({ wall }: { wall: WallId }) {
     <mesh position={f.pos} rotation={[0, f.rot, 0]} onClick={onClick}
       onPointerOver={() => (document.body.style.cursor = 'pointer')} onPointerOut={() => (document.body.style.cursor = '')}>
       <planeGeometry args={[MUR_W, MUR_H]} />
-      <meshStandardMaterial map={tex} roughness={0.92} metalness={0} transparent={wall === 'east'} alphaTest={wall === 'east' ? 0.5 : 0} />
+      <meshStandardMaterial key={photo ? 'p' : 's'} map={tex} bumpMap={photo ? tex : relief} bumpScale={photo ? 0.35 : mode === 'documentation' ? 0.15 : 1.4}
+        roughness={0.92} metalness={0} transparent={wall === 'east' && !photo} alphaTest={wall === 'east' && !photo ? 0.5 : 0} />
     </mesh>
   )
 }
@@ -219,8 +236,9 @@ function visibleHotspots(room: RoomId, side: RoyalSide) {
 }
 
 function Markers() {
-  const { room, royalSide, openViewer } = useStore()
-  const list = visibleHotspots(room, royalSide)
+  const { room, royalSide, openViewer, wallPhotos } = useStore()
+  const photos = usePhotos()
+  const list = visibleHotspots(room, royalSide).filter(h => !(wallPhotos && wallPhoto(photos, h.wall)))
   const group = useRef<THREE.Group>(null)
   const [hover, setHover] = useState<string | null>(null)
   useFrame(({ clock }) => {
@@ -369,6 +387,62 @@ function Panels() {
   )
 }
 
+function labelTex(p: Photo) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160
+  const x = c.getContext('2d')!
+  x.fillStyle = '#e9dcc0'; x.fillRect(0, 0, 512, 160)
+  x.fillStyle = '#2a1d13'; x.font = '600 30px "Cormorant Garamond", Georgia, serif'
+  const words = p.title.split(' '); let line = '', y = 44, n = 0
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > 470 && line) { x.fillText(line, 20, y); y += 34; line = w; if (++n === 2) { line += ' …'; break } } else line = t }
+  x.fillText(line, 20, y)
+  x.font = '400 20px "Alegreya Sans", system-ui, sans-serif'; x.fillStyle = '#5a4634'
+  x.fillText(`Photo: ${p.author}`.slice(0, 52), 20, 128); x.fillText(p.license, 20, 150)
+  return canvasTex(c)
+}
+
+function PhotoFrame({ p, pos, rot, maxW, maxH }: { p: Photo; pos: [number, number, number]; rot: number; maxW: number; maxH: number }) {
+  const { openLightbox } = useStore()
+  const [tex, setTex] = useState<THREE.Texture | null>(null)
+  useEffect(() => {
+    let alive = true, t: THREE.Texture | null = null
+    new THREE.TextureLoader().loadAsync(p.src).then(x => { if (!alive) return x.dispose(); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; t = x; setTex(x) }).catch(() => {})
+    return () => { alive = false; t?.dispose() }
+  }, [p.src])
+  const label = useMemo(() => labelTex(p), [p])
+  const ar = p.width / p.height
+  const w = Math.min(maxW, maxH * ar), h = w / ar
+  if (!tex) return null
+  return (
+    <group position={pos} rotation={[0, rot, 0]}>
+      <mesh position={[0, 0, 0.02]} onClick={e => { e.stopPropagation(); if (!dragState.dragged) openLightbox(p) }}
+        onPointerOver={() => (document.body.style.cursor = 'pointer')} onPointerOut={() => (document.body.style.cursor = '')}>
+        <boxGeometry args={[w + 0.12, h + 0.12, 0.05]} />
+        <meshStandardMaterial color="#2a1a10" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0, 0.051]} onClick={e => { e.stopPropagation(); if (!dragState.dragged) openLightbox(p) }}>
+        <planeGeometry args={[w, h]} />
+        <meshStandardMaterial map={tex} roughness={0.85} />
+      </mesh>
+      <mesh position={[0, -h / 2 - 0.22, 0.02]}>
+        <planeGeometry args={[0.64, 0.2]} />
+        <meshStandardMaterial map={label} roughness={0.9} />
+      </mesh>
+    </group>
+  )
+}
+
+function PhotoFrames() {
+  const photos = usePhotos()
+  const list = photos.filter(p => !p.wall).slice(0, 4)
+  const slots: { pos: [number, number, number]; rot: number; maxW: number }[] = [
+    { pos: [9.1, 1.95, -(CORR_HW - 0.02)], rot: 0, maxW: 0.95 },
+    { pos: [9.1, 1.95, CORR_HW - 0.02], rot: Math.PI, maxW: 0.95 },
+    { pos: [12.45, 1.95, -(CORR_HW - 0.02)], rot: 0, maxW: 1.5 },
+    { pos: [12.45, 1.95, CORR_HW - 0.02], rot: Math.PI, maxW: 1.5 },
+  ]
+  return <group>{list.map((p, i) => <PhotoFrame key={p.id} p={p} {...slots[i]} maxH={1.5} />)}</group>
+}
+
 function Lights() {
   const spots = useMemo(() => ([
     { pos: [1.6, 5.6, 0], target: [-HALF, MUR_CY, 0] },
@@ -402,6 +476,7 @@ export default function Museum() {
       <Architecture />
       {(['west', 'south', 'north', 'east'] as WallId[]).map(w => <Mural key={w} wall={w} />)}
       <Panels />
+      <PhotoFrames />
       <Markers />
       <Dust />
       <CameraRig />

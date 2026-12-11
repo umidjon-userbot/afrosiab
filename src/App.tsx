@@ -3,6 +3,8 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Hints, Loading, ModeSwitch, MovePad, RoomCard, TopBar } from './components/Chrome'
 import MuralViewer from './components/MuralViewer'
 import { DailyLifePanel, RestorationStudio, TimelineOverlay } from './components/Overlays'
+import { Lightbox, PhotoGallery } from './components/Photos'
+import { loadPhotos } from './data/photos'
 import { StoreProvider, useStore } from './store'
 
 const Museum = lazy(() => import('./three/Museum'))
@@ -14,7 +16,8 @@ function useIsTouch() {
 }
 
 function Experience() {
-  const { entered, viewer, panel, resetStation } = useStore()
+  const { entered, viewer, panel, resetStation, lightbox } = useStore()
+  useEffect(() => { loadPhotos() }, [])
   const [ready, setReady] = useState(false)
   const touch = useIsTouch()
   useEffect(() => { if (entered) resetStation() }, [entered]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -45,8 +48,10 @@ function Experience() {
         {panel === 'timeline' && <TimelineOverlay key="tl" />}
         {panel === 'daily' && <DailyLifePanel key="daily" />}
         {panel === 'restoration' && <RestorationStudio key="rest" />}
+        {panel === 'photos' && <PhotoGallery key="photos" />}
       </AnimatePresence>
       <AnimatePresence>{viewer && <MuralViewer key="viewer" v={viewer} />}</AnimatePresence>
+      <AnimatePresence>{lightbox && <Lightbox key="lightbox" p={lightbox} />}</AnimatePresence>
     </main>
   )
 }

@@ -6,7 +6,7 @@ import type { Category, Evidence, WallId } from '../data/types'
 import { useStore } from '../store'
 import { CloseButton, Crop, EvidenceBadge, MODE_LABEL } from './ui'
 
-function Sheet({ title, kicker, onClose, children, wide }: { title: string; kicker: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+export function Sheet({ title, kicker, onClose, children, wide }: { title: string; kicker: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)

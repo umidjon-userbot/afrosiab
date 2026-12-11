@@ -1,0 +1,177 @@
+// Downloads freely licensed photographs of the Afrasiab murals from Wikimedia Commons
+// into public/photos/ and writes public/photos/manifest.json with full credits.
+//
+//   npm run photos
+//
+// Runs automatically in the GitHub Pages workflow before the build. It never fails the
+// build: if Commons is unreachable the museum simply runs without photographs.
+// Only files whose licence allows reuse are kept (public domain, CC0, CC BY, CC BY-SA).
+
+import { mkdir, writeFile, rm } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import path from 'node:path'
+
+const API = 'https://commons.wikimedia.org/w/api.php'
+const UA = 'AfrosiabMemoryMuseum/1.0 (https://github.com/umidjon-userbot/afrosiab; static site build)'
+const OUT = path.resolve('public/photos')
+const MAX_FILES = 40
+const THUMB_W = 2560
+
+/** Hand-picked files (exact Commons titles) with the hotspots they illustrate. */
+const CURATED = [
+  { file: 'Afrasiab. West wall of the Hall of the Ambassadors. Mid 7th century CE.jpg', wall: 'west', hotspots: ['w-center', 'w-sufa'] },
+  { file: 'Ambassadors from Chaganian (central figure, inscription of the neck), and Chach (modern Tashkent) to king Varkhuman of Samarkand. 648-651 CE, Afrasiyab Museum, Samarkand, Uzbekistan.jpg', hotspots: ['w-inscription', 'w-iranian'] },
+  { file: 'Ambassadors from Chaganian (central figure, inscription of the neck), and Chach (modern Tashkent) to king Varkhuman of Samarkand. 648-651 CE, Afrasiyab, Samarkand.jpg', hotspots: ['w-inscription', 'w-iranian'] },
+  { file: 'Delegate from Chaganian in the Afrasiab murals 650 CE.jpg', hotspots: ['w-inscription', 'w-roundels'] },
+  { file: 'Tang Dynasty emissaries at the court of Varkhuman in Samarkand carrying silk and a string of silkworm cocoons, 648-651 CE, Afrasiyab murals, Samarkand.jpg', hotspots: ['w-chinese'] },
+  { file: 'Afrasyab Chinese Embassy (left) and Turkish courtier (right).jpg', hotspots: ['w-chinese', 'w-turks-l'] },
+  { file: 'Turkish officers during a audience with king Varkhuman of Samarkand. 648-651 CE, Afrasiyab, Samarkand.jpg', hotspots: ['w-turks-r'] },
+  { file: 'Turkish dignitaries visiting king Varkhuman, One of them is labeled as coming from Argi, Karashahr in modern Xinjiang. 7th century CE.jpg', hotspots: ['w-turks-r'] },
+  { file: 'Wall painting at the Ambassador’s Hall in Afrosiab, Samarkand.jpg', hotspots: ['w-turks-r', 'w-koreans'] },
+  { file: "Afrasiab - details from The Ambassadors' Painting 3 - great procession.JPG", hotspots: ['s-padam', 's-geese'] },
+]
+
+/** Keyword → hotspot mapping for files found by search. */
+const KEYWORDS = [
+  [/goguryeo|korea/i, ['w-koreans']],
+  [/tibet/i, ['w-tibetans']],
+  [/boar|simurgh|roundel/i, ['w-roundels']],
+  [/chaganian|chach|inscription/i, ['w-inscription', 'w-iranian']],
+  [/chinese (embass|emissar|envoy)|tang dynasty emissar|silk/i, ['w-chinese']],
+  [/turk/i, ['w-turks-r']],
+  [/geese|goose/i, ['s-geese']],
+  [/padam|procession|horse sacrifice|riderless/i, ['s-padam']],
+  [/camel/i, ['s-camel']],
+  [/varkhuman.*(horse|rid)|king.*horse/i, ['s-king']],
+  [/boat|empress|princess/i, ['n-boat']],
+  [/hunt|leopard/i, ['n-hunt']],
+  [/east wall|india|krishna|turtle/i, ['e-sphere']],
+]
+
+const SEARCHES = ['Afrasiab mural', 'Afrasiyab mural', 'Afrasiab murals Varkhuman', 'Afrosiab fresco', 'Afrasiab Ambassadors painting', 'Afrasiyab wall painting Samarkand']
+const CATEGORIES = ['Category:Afrasiab murals', 'Category:Afrasiyab museum paintings', 'Category:Paintings of the Ambassadors', 'Category:Afrasiyab Museum']
+
+const MUST = /afra|afro|varkhuman|ambassador|sogd/i
+const MURAL = /mural|paint|fresco|wall|ambassador|delegate|envoy|emissar|varkhuman|officer|dignitar|procession|boat|hunt|goguryeo|korean|geese/i
+const EXCLUDE = /plate|ceramic|coin|ruins?\b|citadel|boundary|\bview\b|building|ossuar|bowl|vessel|statue|map\b|exterior|entrance|facade|reconstitution|reconstruction/i
+const OK_LICENSE = /public domain|^pd|cc0|cc[- ]by(-sa)?[- ]\d|cc[- ]by(-sa)?$|attribution/i
+const BAD_LICENSE = /nc|nd|fair use|non-free|copyrighted/i
+
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+async function get(url, tries = 5) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, { headers: { 'User-Agent': UA, 'Api-User-Agent': UA } })
+      if (r.status === 429 || r.status >= 500) {
+        const wait = Number(r.headers.get('retry-after')) * 1000 || 2000 * (i + 1)
+        console.warn(`  ${r.status}, retrying in ${wait} ms`)
+        await sleep(wait); continue
+      }
+      return r
+    } catch (e) { console.warn('  network error', e.message); await sleep(2000 * (i + 1)) }
+  }
+  throw new Error('giving up: ' + url)
+}
+const api = async params => {
+  const u = new URL(API)
+  for (const [k, v] of Object.entries({ format: 'json', formatversion: '2', ...params })) u.searchParams.set(k, v)
+  const r = await get(u.toString())
+  await sleep(400)
+  return r.json()
+}
+const strip = s => (s ?? '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim()
+const slug = t => t.replace(/^File:/, '').replace(/\.[a-z]+$/i, '').normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 60)
+const nice = t => t.replace(/^File:/, '').replace(/\.[a-z]+$/i, '').replace(/_/g, ' ')
+
+async function main() {
+  await rm(OUT, { recursive: true, force: true })
+  await mkdir(OUT, { recursive: true })
+  const titles = new Map() // title -> curated entry or null
+  for (const c of CURATED) titles.set('File:' + c.file, c)
+
+  for (const q of SEARCHES) {
+    try {
+      const d = await api({ action: 'query', list: 'search', srsearch: q, srnamespace: '6', srlimit: '50' })
+      for (const s of d.query?.search ?? []) if (!titles.has(s.title)) titles.set(s.title, null)
+    } catch (e) { console.warn('search failed:', q, e.message) }
+  }
+  for (const cat of CATEGORIES) {
+    try {
+      const d = await api({ action: 'query', list: 'categorymembers', cmtitle: cat, cmtype: 'file', cmlimit: '100' })
+      for (const s of d.query?.categorymembers ?? []) if (!titles.has(s.title)) titles.set(s.title, null)
+    } catch (e) { console.warn('category failed:', cat, e.message) }
+  }
+  console.log(`candidates: ${titles.size}`)
+
+  // metadata in batches of 40
+  const all = [...titles.keys()]
+  const infos = []
+  for (let i = 0; i < all.length; i += 40) {
+    try {
+      const d = await api({ action: 'query', prop: 'imageinfo', titles: all.slice(i, i + 40).join('|'), iiprop: 'url|size|mime|extmetadata', iiurlwidth: String(THUMB_W) })
+      for (const p of d.query?.pages ?? []) if (p.imageinfo?.[0]) infos.push({ title: p.title, ii: p.imageinfo[0] })
+    } catch (e) { console.warn('imageinfo failed', e.message) }
+  }
+
+  const picked = []
+  for (const { title, ii } of infos) {
+    const m = ii.extmetadata ?? {}
+    const lic = strip(m.LicenseShortName?.value)
+    const desc = strip(m.ImageDescription?.value)
+    const curated = titles.get(title) ?? CURATED.find(c => 'File:' + c.file === title) ?? null
+    const text = `${title} ${desc}`
+    if (!/image\/(jpeg|png)/.test(ii.mime)) continue
+    if (!OK_LICENSE.test(lic) || BAD_LICENSE.test(lic.replace(/attribution/i, ''))) { console.log('  skip (licence)', lic, '|', title); continue }
+    if (!curated && (!MUST.test(text) || !MURAL.test(text) || EXCLUDE.test(title))) continue
+    const hotspots = new Set(curated?.hotspots ?? [])
+    for (const [re, hs] of KEYWORDS) if (re.test(text)) hs.forEach(h => hotspots.add(h))
+    let wall = curated?.wall
+    const ar = ii.width / ii.height
+    if (!wall && ar > 2.4) for (const w of ['west', 'south', 'north', 'east']) if (new RegExp(`${w}(ern)? wall`, 'i').test(text)) wall = w
+    picked.push({ title, ii, lic, desc, hotspots: [...hotspots], wall, curated: !!curated })
+  }
+  picked.sort((a, b) => Number(b.curated) - Number(a.curated))
+  const keep = picked.slice(0, MAX_FILES)
+
+  const manifest = []
+  const used = new Set()
+  for (const p of keep) {
+    const m = p.ii.extmetadata ?? {}
+    let id = slug(p.title)
+    if (used.has(id)) id += '-' + createHash('md5').update(p.title).digest('hex').slice(0, 6)
+    used.add(id)
+    const src = p.ii.thumburl && p.ii.width > THUMB_W ? p.ii.thumburl : p.ii.url
+    try {
+      const r = await get(src)
+      if (!r.ok) { console.warn('  download failed', r.status, p.title); continue }
+      const buf = Buffer.from(await r.arrayBuffer())
+      if (buf.length > 15e6) { console.warn('  too large', p.title); continue }
+      const ext = /png/.test(p.ii.mime) ? 'png' : 'jpg'
+      await writeFile(path.join(OUT, `${id}.${ext}`), buf)
+      const w = src === p.ii.url ? p.ii.width : p.ii.thumbwidth
+      const h = src === p.ii.url ? p.ii.height : p.ii.thumbheight
+      manifest.push({
+        id, src: `photos/${id}.${ext}`, width: w, height: h,
+        title: strip(m.ObjectName?.value) || nice(p.title),
+        description: p.desc.slice(0, 600),
+        author: strip(m.Artist?.value) || 'Unknown photographer',
+        credit: strip(m.Credit?.value).slice(0, 300),
+        license: p.lic,
+        licenseUrl: strip(m.LicenseUrl?.value) || null,
+        page: p.ii.descriptionurl,
+        hotspots: p.hotspots,
+        wall: p.wall ?? null,
+      })
+      console.log('  ✓', p.lic.padEnd(14), p.title)
+      await sleep(300)
+    } catch (e) { console.warn('  error', p.title, e.message) }
+  }
+  await writeFile(path.join(OUT, 'manifest.json'), JSON.stringify({ generated: new Date().toISOString(), source: 'Wikimedia Commons', photos: manifest }, null, 1))
+  console.log(`saved ${manifest.length} photographs`)
+}
+
+main().catch(async e => {
+  console.warn('photo fetch failed — building without photographs:', e.message)
+  await mkdir(OUT, { recursive: true })
+  await writeFile(path.join(OUT, 'manifest.json'), JSON.stringify({ generated: new Date().toISOString(), photos: [] }))
+})

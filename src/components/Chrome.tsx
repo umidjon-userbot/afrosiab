@@ -5,6 +5,7 @@ import { ROOMS } from '../data/content'
 import type { RenderMode, WallId } from '../data/types'
 import { useStore } from '../store'
 import { MODE_LABEL } from './ui'
+import { usePhotos } from '../data/photos'
 
 // ───────────────────────── Loading / entrance ─────────────────────────
 export function Loading({ onReady }: { onReady: () => void }) {
@@ -114,6 +115,7 @@ export function RoomCard() {
     discovery: [
       { label: 'Step into the hall →', on: () => setRoom('ambassadors'), primary: true },
       { label: 'Open the timeline', on: () => setPanel('timeline') },
+      { label: 'Original photographs', on: () => setPanel('photos') },
     ],
     ambassadors: [
       { label: 'Study the west wall', on: () => openViewer({ wall: 'west' }), primary: true },
@@ -165,7 +167,9 @@ export function RoomCard() {
 
 // ───────────────────────── Mode switch & hints ─────────────────────────
 export function ModeSwitch({ compact }: { compact?: boolean }) {
-  const { mode, setMode } = useStore()
+  const { mode, setMode, wallPhotos, setWallPhotos, setPanel } = useStore()
+  const photos = usePhotos()
+  const hasWallPhoto = photos.some(p => p.wall)
   const modes: RenderMode[] = ['surviving', 'documentation', 'reconstruction']
   return (
     <div className={`pointer-events-auto panel ${compact ? 'p-1' : 'w-[340px] p-3'}`}>
@@ -177,7 +181,17 @@ export function ModeSwitch({ compact }: { compact?: boolean }) {
           </button>
         ))}
       </div>
-      {!compact && <p className="mt-2 text-[13px] leading-snug text-sand-400">Schematic renderings from published descriptions — not photographs.</p>}
+      {photos.length > 0 && (
+        <div className={`flex gap-1 ${compact ? 'mt-1' : 'mt-2'}`}>
+          {hasWallPhoto && (
+            <button className="btn flex-1 px-2 text-[13px]" aria-pressed={wallPhotos} onClick={() => setWallPhotos(!wallPhotos)} title="Show the real photograph on walls where one is available">
+              {wallPhotos ? 'Photo on walls ✓' : 'Photo on walls'}
+            </button>
+          )}
+          <button className="btn flex-1 px-2 text-[13px]" onClick={() => setPanel('photos')}>Photographs ({photos.length})</button>
+        </div>
+      )}
+      {!compact && <p className="mt-2 text-[13px] leading-snug text-sand-400">{wallPhotos ? 'Photographed walls show the real paintings; the others show schematic renderings.' : 'Schematic renderings from published descriptions — not photographs.'}</p>}
     </div>
   )
 }

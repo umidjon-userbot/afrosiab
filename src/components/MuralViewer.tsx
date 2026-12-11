@@ -5,6 +5,8 @@ import { hotspotsFor, WALLS } from '../data/content'
 import type { RenderMode, WallId } from '../data/types'
 import { useStore, type ViewerState } from '../store'
 import { CloseButton, Crop, EvidenceBadge, MODE_LABEL } from './ui'
+import { photoCanvas, photosForHotspot, usePhotos, wallPhoto } from '../data/photos'
+import { PhotoStrip } from './Photos'
 
 type M = RenderMode
 const MODES: M[] = ['surviving', 'documentation', 'reconstruction']
@@ -20,6 +22,11 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
   const spots = useMemo(() => hotspotsFor(wall), [wall])
   const selected = spots.find(s => s.id === sel)
   const info = WALLS[wall]
+  const photos = usePhotos()
+  const wPhoto = wallPhoto(photos, wall)
+  const [photoMode, setPhotoMode] = useState(false)
+  useEffect(() => { if (!wPhoto) setPhotoMode(false) }, [wPhoto])
+  const wallPhotos = useMemo(() => photos.filter(p => p.wall === wall || p.hotspots.some(h => spots.some(s => s.id === h))), [photos, wall, spots])
 
   useEffect(() => { setSel(viewer.hotspot) }, [viewer])
 
@@ -54,16 +61,22 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
   // mural canvas
   useEffect(() => {
     const host = canvasHost.current; if (!host) return
-    const cv = getMural(wall, mode, { scale: 1.5 })
-    host.innerHTML = ''
-    const clone = document.createElement('canvas')
-    clone.width = cv.width; clone.height = cv.height
-    clone.getContext('2d')!.drawImage(cv, 0, 0)
-    clone.style.width = MW + 'px'; clone.style.height = MH + 'px'; clone.style.display = 'block'
-    clone.setAttribute('role', 'img')
-    clone.setAttribute('aria-label', `${info.name}: ${MODE_LABEL[mode].short}`)
-    host.appendChild(clone)
-  }, [wall, mode, info.name])
+    let alive = true
+    const show = (cv: HTMLCanvasElement, label: string) => {
+      if (!alive) return
+      host.innerHTML = ''
+      const clone = document.createElement('canvas')
+      clone.width = cv.width; clone.height = cv.height
+      clone.getContext('2d')!.drawImage(cv, 0, 0)
+      clone.style.width = MW + 'px'; clone.style.height = MH + 'px'; clone.style.display = 'block'
+      clone.setAttribute('role', 'img')
+      clone.setAttribute('aria-label', label)
+      host.appendChild(clone)
+    }
+    if (photoMode && wPhoto) photoCanvas(wPhoto, 1.5).then(cv => show(cv, `${info.name}: photograph`)).catch(() => setPhotoMode(false))
+    else show(getMural(wall, mode, { scale: 1.5 }), `${info.name}: ${MODE_LABEL[mode].short}`)
+    return () => { alive = false }
+  }, [wall, mode, info.name, photoMode, wPhoto])
 
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<{ d: number; k: number; cx: number; cy: number; tx: number; ty: number } | null>(null)
@@ -159,13 +172,13 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
               style={{ width: MW, height: MH, transform: `translate(${t.x}px, ${t.y}px) scale(${t.k})`, transition: animate ? 'transform .7s cubic-bezier(.2,.7,.2,1)' : 'none' }}>
               <div ref={canvasHost} />
               <svg className="absolute inset-0" width={MW} height={MH} viewBox={`0 0 ${MW} ${MH}`}>
-                {selected && (
+                {!photoMode && selected && (
                   <path fillRule="evenodd" fill="rgba(10,6,4,.62)"
                     d={`M0 0H${MW}V${MH}H0Z M${selected.x * MW} ${selected.y * MH}h${selected.w * MW}v${selected.h * MH}h${-selected.w * MW}Z`} />
                 )}
                 {spots.map((s, i) => {
                   const on = s.id === sel, hv = s.id === hover
-                  if (!showSpots && !on) return null
+                  if (photoMode || (!showSpots && !on)) return null
                   return (
                     <g key={s.id} role="button" tabIndex={0} aria-label={s.title} className="cursor-pointer outline-none"
                       onPointerUp={() => pick(s.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setSel(s.id) }}
@@ -187,17 +200,20 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
           </div>
 
           <p className="pointer-events-none absolute left-3 top-3 hidden max-w-[min(560px,80%)] rounded-sm bg-clay-950/70 px-2 py-1 text-[13px] text-sand-400 sm:block">
-            {MODE_LABEL[mode].long}. Schematic rendering from published descriptions — not a photograph.
+            {photoMode && wPhoto ? `Photograph: ${wPhoto.author} · ${wPhoto.license}. Hotspots are hidden because they are placed on the schematic rendering.` : `${MODE_LABEL[mode].long}. Schematic rendering from published descriptions — not a photograph.`}
           </p>
           </div>
           {/* stage controls */}
           <div className="flex flex-wrap items-end justify-between gap-2 border-t border-bronze-400/15 p-2 lg:pointer-events-none lg:absolute lg:inset-x-3 lg:bottom-3 lg:border-0 lg:p-0">
             <div className="pointer-events-auto panel flex flex-wrap gap-1 p-1" role="radiogroup" aria-label="Rendering">
               {MODES.map(m => (
-                <button key={m} role="radio" aria-checked={m === mode} aria-pressed={m === mode} className="btn px-3 text-sm" title={MODE_LABEL[m].long} onClick={() => setMode(m)}>
+                <button key={m} role="radio" aria-checked={!photoMode && m === mode} aria-pressed={!photoMode && m === mode} className="btn px-3 text-sm" title={MODE_LABEL[m].long} onClick={() => { setPhotoMode(false); setMode(m) }}>
                   {MODE_LABEL[m].short}
                 </button>
               ))}
+              {wPhoto && (
+                <button role="radio" aria-checked={photoMode} aria-pressed={photoMode} className="btn px-3 text-sm" title="Real photograph of this wall" onClick={() => setPhotoMode(true)}>Photograph</button>
+              )}
             </div>
             <div className="pointer-events-auto panel flex gap-1 p-1">
               <button className="btn w-11 text-lg" aria-label="Zoom in" onClick={() => zoomAt(1.3, stage.current!.clientWidth / 2, stage.current!.clientHeight / 2)}>+</button>
@@ -223,6 +239,7 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
                 <h3 className="font-display text-3xl font-semibold leading-tight text-sand-200 [text-wrap:balance]">{selected.title}</h3>
                 <EvidenceBadge e={selected.evidence} compact />
                 <div className="flex justify-center rounded-sm border border-bronze-400/30 bg-clay-950"><Crop h={selected} mode={mode} className="max-h-[280px] max-w-full" /></div>
+                <PhotoStrip photos={photosForHotspot(photos, selected.id)} />
                 <section>
                   <h4 className="font-caps text-[13px] text-bronze-400">What you see</h4>
                   <p className="mt-1 text-[16px] leading-relaxed text-sand-300">{selected.visible}</p>
@@ -244,6 +261,7 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
               <motion.div key="wall" className="space-y-4 p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <p className="text-[16px] leading-relaxed text-sand-200">{info.summary}</p>
                 <p className="text-[15px] leading-relaxed text-sand-400"><span className="font-caps text-[13px] text-bronze-400">Preservation · </span>{info.preservation}</p>
+                <PhotoStrip photos={wallPhotos} label="Original photographs of this wall" />
                 <ol className="space-y-1">
                   {spots.map((s, i) => (
                     <li key={s.id}>

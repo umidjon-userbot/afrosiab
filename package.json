@@ -7,7 +7,8 @@
     "build": "tsc -p . && vite build",
     "build:single": "vite build --mode single",
     "typecheck": "tsc -p .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "photos": "node scripts/fetch-photos.mjs"
   },
   "keywords": [],
   "author": "",

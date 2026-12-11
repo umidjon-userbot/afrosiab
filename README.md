@@ -45,9 +45,20 @@ Content lives in `src/data/content.ts` (walls, hotspots, rooms, timeline, source
 * F. Grenet & F. Ory, restitution essay (ENS), following the 1998 mission with A. Barbet
 * L. I. Al'baum, *Zhivopis' Afrasiaba* (1975)
 
-## Adding licensed photographs (next step)
+## Original photographs
 
-If you obtain photographs whose licence allows it (e.g. museum-supplied images, or Wikimedia Commons files under CC BY-SA with attribution), add a fourth `RenderMode` that draws the photo onto the canvas in `renderMural()` (`src/art/murals.ts`). Hotspot rectangles in `content.ts` are in normalised mural coordinates, so they will need re-measuring against each photograph. Show the photographer and licence in the viewer's caption.
+`scripts/fetch-photos.mjs` (`npm run photos`) downloads photographs of the murals from **Wikimedia Commons** into `public/photos/` and writes `public/photos/manifest.json`. The GitHub Pages workflow runs it on every deploy.
+
+* It keeps only files whose licence allows reuse: public domain (including Commons' *PD-Art* tag for faithful photos of 2D public-domain art), CC0, CC BY and CC BY-SA. NC and ND licences are skipped.
+* Every photo carries its photographer, licence and a link to its Commons page. These appear in the lightbox, the gallery and on the label under each framed photo in the 3D corridor.
+* Photos are linked to hotspots in two ways: a hand-picked list of exact file titles, and keyword matching on the title and description for anything else the search finds.
+* A full-width wall photograph (currently the west wall) can replace the schematic texture in 3D ("Photo on walls") and in the wall viewer ("Photograph"). Hotspots are hidden there, because their rectangles are placed on the schematic rendering.
+* If Commons can't be reached, the build continues and the museum runs without photographs.
+* Note: the Commons PD-Art position follows US law. If you reuse the photos commercially outside the US, check the photographer's rights in your country.
+
+## 3D relief
+
+Painted figures carry a generated height map (`renderRelief()` in `src/art/murals.ts`), used as a bump map. The plaster, cracks and figures catch the gallery lights and change as you walk past.
 
 ## Structure
 

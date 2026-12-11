@@ -276,6 +276,35 @@ export function renderMural(wall: WallId, mode: RenderMode, o: RenderOpts = {}):
   return cv
 }
 
+/**
+ * Height map for the relief effect: painted figures are slightly raised from the plaster,
+ * lost areas sit lower. Used as a bump map in the 3D hall.
+ */
+export function renderRelief(wall: WallId): HTMLCanvasElement {
+  const key = `${wall}|relief`
+  const hit = cache.get(key); if (hit) return hit
+  const S = 0.5
+  const raw = document.createElement('canvas'); raw.width = MW * S; raw.height = MH * S
+  const c = raw.getContext('2d')!
+  c.scale(S, S)
+  c.fillStyle = '#5a5a5a'; c.fillRect(0, 0, MW, MH)
+  COMPOSE[wall](new Painter(c, 'mask'))
+  const L = lossesFor(wall)
+  c.fillStyle = '#2a2a2a'; c.fill(L.lost, L.rule)
+  // plaster grain
+  const r = rng(WALL_SEED[wall] + 9)
+  for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '255,255,255'},${r() * .18})`; c.fillRect(r() * MW, r() * MH, 3, 3) }
+  const out = document.createElement('canvas'); out.width = raw.width; out.height = raw.height
+  const o = out.getContext('2d')!
+  o.filter = 'blur(2px)'
+  o.drawImage(raw, 0, 0)
+  o.filter = 'none'
+  o.globalAlpha = 0.6; o.drawImage(raw, 0, 0)
+  if (wall === 'east') { o.fillStyle = '#000'; o.fillRect(DOOR.x0 * S, DOOR.y0 * S, (DOOR.x1 - DOOR.x0) * S, (MH - DOOR.y0) * S) }
+  cache.set(key, out)
+  return out
+}
+
 // small LRU so the viewer and textures don't regenerate constantly
 const cache = new Map<string, HTMLCanvasElement>()
 export function getMural(wall: WallId, mode: RenderMode, o: RenderOpts = {}) {

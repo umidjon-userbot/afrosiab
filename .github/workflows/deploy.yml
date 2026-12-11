@@ -24,6 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Fetch freely licensed photographs from Wikimedia Commons
+        run: npm run photos
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
