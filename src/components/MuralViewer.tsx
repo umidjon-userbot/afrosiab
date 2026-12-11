@@ -60,8 +60,11 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
   const wPhoto = wallPhoto(photos, wall)
   const cmp = COMPARE[wall]
   const hasCompare = !!cmp && photos.some(p => p.id === cmp.restored) && photos.some(p => p.id === cmp.today)
-  const [photoMode, setPhotoMode] = useState(globalPhotos && !!wPhoto)
-  useEffect(() => { if (!wPhoto) setPhotoMode(false); else if (globalPhotos) setPhotoMode(true) }, [wPhoto, globalPhotos])
+  // open on the photograph, unless the requested detail has no marked place on it yet
+  const onPhoto = !viewer.hotspot || PHOTO_SPOTS[wall].some(s => s.link === viewer.hotspot || s.id === viewer.hotspot)
+  const want = globalPhotos && onPhoto
+  const [photoMode, setPhotoMode] = useState(want && !!wPhoto)
+  useEffect(() => { if (!wPhoto) setPhotoMode(false); else setPhotoMode(want) }, [wPhoto, want, viewer])
   const [photoCv, setPhotoCv] = useState<HTMLCanvasElement | null>(null)
   useEffect(() => {
     let alive = true

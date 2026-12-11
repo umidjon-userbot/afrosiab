@@ -44,7 +44,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [panel, setPanel] = useState<Panel>(null)
   const [entered, setEntered] = useState(false)
   const [compareWall, setCompareWall] = useState<WallId>('west')
-  const [wallPhotos, setWallPhotos] = useState(false)
+  const [wallPhotos, setWallPhotosRaw] = useState<boolean>(() => { try { return localStorage.getItem('afr-photos') !== '0' } catch { return true } })
+  const setWallPhotos = (b: boolean) => { setWallPhotosRaw(b); try { localStorage.setItem('afr-photos', b ? '1' : '0') } catch { /* ignore */ } }
   const [lightbox, openLightbox] = useState<Photo | null>(null)
   const [lang, setLangRaw] = useState<Lang>(() => {
     try {
