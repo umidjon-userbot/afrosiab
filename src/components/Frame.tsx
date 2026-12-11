@@ -102,8 +102,16 @@ export function FrameSheet() {
 
   const toBlob = () => new Promise<Blob | null>(res => cv.current!.toBlob(res, 'image/jpeg', 0.92))
   const fileName = `afrosiyob-${(name.trim() || 'elchi').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`
+  // inside a Claude artifact, files go through its downloads capability; on the website a normal download link works
+  const dl = useRef<Promise<{ save: (r: { filename: string; data: Blob }) => Promise<unknown> } | null> | null>(null)
+  useEffect(() => {
+    const c = (window as unknown as { claude?: { use?: (n: string) => Promise<unknown> } }).claude
+    if (c?.use) dl.current = c.use('downloads').catch(() => null) as typeof dl.current
+  }, [])
   const save = async () => {
     const b = await toBlob(); if (!b) return
+    const ns = dl.current ? await dl.current : null
+    if (ns) { try { await ns.save({ filename: fileName, data: b }) } catch { /* declined or unavailable */ } return }
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName; a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 4000)
   }
