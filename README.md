@@ -56,6 +56,22 @@ Content lives in `src/data/content.ts` (walls, hotspots, rooms, timeline, source
 * If Commons can't be reached, the build continues and the museum runs without photographs.
 * Note: the Commons PD-Art position follows US law. If you reuse the photos commercially outside the US, check the photographer's rights in your country.
 
+## Languages
+
+O‘zbekcha, Русский, English, 中文 and **中文 + O‘zbekcha** (both languages shown together, Chinese first). Use the globe button in the top bar. In Chinese modes, pinyin is shown above the characters (toggle in the same menu). The choice is remembered in the browser.
+
+All texts live in `src/i18n/` (`en.ts`, `uz.ts`, `ru.ts`, `zh.ts`). Every pack has the same TypeScript type, so a missing translation is a build error. Text drawn inside the 3D panels and the mural canvases is localised too.
+
+## Audio guide, tour and ambient sound
+
+* **Audio guide:** every room and detail has a 🎧 button. Uzbek and Chinese narration is AI-voiced (ElevenLabs: voices "Dilzoda" for Uzbek and "Jade" for Chinese). The MP3s and word timings are in `public/audio/`, and the scripts in `src/data/narration.ts`. English and Russian are read aloud by the browser's own voice. Captions highlight each word as it is spoken.
+* **Guided tour:** "Start the tour" flies the camera through 15 stops (rooms and key details) and plays the narration for each. It can be paused, skipped or ended.
+* **Ambient sound:** the speaker button turns on a generative soundscape (drone, wind and plucked notes in a Hijaz-like mode), made live with the Web Audio API, with no audio files. It gets quieter while the guide speaks.
+
+## Details on the real photographs
+
+When "Photo on walls" is on, the clickable areas are the hand-placed ones in `src/data/photoSpots.ts`. Each is drawn on a specific Commons photo of each wall, and only things visible in the photograph are marked. They link to the same historical texts as the schematic hotspots.
+
 ## 3D relief
 
 Painted figures carry a generated height map (`renderRelief()` in `src/art/murals.ts`), used as a bump map. The plaster, cracks and figures catch the gallery lights and change as you walk past.

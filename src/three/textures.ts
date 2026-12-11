@@ -57,44 +57,74 @@ export const dustSprite = () => once('dust', () => {
   return tex(c)
 })
 
-function wrap(x: CanvasRenderingContext2D, text: string, cx: number, y: number, maxW: number, lh: number) {
-  const words = text.split(' ')
+const CJK = /[\u3400-\u9fff]/
+/** split text into lines that fit maxW (by word, or by character for Chinese) */
+function lines(x: CanvasRenderingContext2D, text: string, maxW: number) {
+  const units = CJK.test(text) ? Array.from(text) : text.split(' ')
+  const sep = CJK.test(text) ? '' : ' '
+  const out: string[] = []
   let line = ''
-  for (const w of words) {
-    const t = line ? line + ' ' + w : w
-    if (x.measureText(t).width > maxW && line) { x.fillText(line, cx, y); y += lh; line = w } else line = t
+  for (const u of units) {
+    const t = line ? line + sep + u : u
+    if (x.measureText(t).width > maxW && line) { out.push(line); line = u } else line = t
   }
-  if (line) x.fillText(line, cx, y)
-  return y + lh
+  if (line) out.push(line)
+  return out
 }
 
-/** Museum wall panel with a title and body text */
-export const panelTex = (key: string, kicker: string, title: string, body: string[], draw?: (x: CanvasRenderingContext2D) => void) => once(`panel-${key}`, () => {
+type PinyinFn = (s: string) => string
+/** draw wrapped text; Chinese lines get a pinyin line above when `py` is given */
+function block(x: CanvasRenderingContext2D, text: string, cx: number, y: number, maxW: number, size: number, lh: number, py?: PinyinFn) {
+  const zh = CJK.test(text)
+  const ls = lines(x, text, maxW)
+  for (const l of ls) {
+    if (zh && py) {
+      const f = x.font
+      x.save(); x.font = `400 ${Math.round(size * 0.42)}px "Alegreya Sans", system-ui, sans-serif`; x.globalAlpha = 0.8
+      x.fillText(py(l), cx, y - size * 0.92)
+      x.restore(); x.font = f
+      y += size * 0.45
+    }
+    x.fillText(l, cx, y); y += lh
+  }
+  return y
+}
+
+export interface PanelText { kicker: string; title: string; body: string[] }
+/** Museum wall panel; `second` adds the Uzbek text under the Chinese in bilingual mode */
+export const panelTex = (key: string, a: PanelText, second: PanelText | null, py?: PinyinFn, draw?: (x: CanvasRenderingContext2D) => void) => once(`panel-${key}`, () => {
   const [c, x] = canvas(1024, 1280)
   const g = x.createLinearGradient(0, 0, 0, 1280)
   g.addColorStop(0, '#2b2018'); g.addColorStop(1, '#1b140f')
   x.fillStyle = g; x.fillRect(0, 0, 1024, 1280)
   x.strokeStyle = 'rgba(192,138,74,.6)'; x.lineWidth = 3; x.strokeRect(28, 28, 968, 1224)
-  x.fillStyle = '#c08a4a'; x.font = '500 34px Marcellus, Georgia, serif'; x.fillText(kicker, 80, 120)
-  x.fillStyle = '#efe2c6'; x.font = '600 84px "Cormorant Garamond", Georgia, serif'
-  let y = wrap(x, title, 80, 220, 860, 86)
-  if (draw) { x.save(); x.translate(80, y - 20); draw(x); x.restore(); y += 380 }
-  x.font = '400 38px "Alegreya Sans", system-ui, sans-serif'; x.fillStyle = '#d9c7a4'
-  for (const para of body) y = wrap(x, para, 80, y + 18, 860, 52) + 10
+  const dense = !!second || !!py
+  x.fillStyle = '#c08a4a'; x.font = '500 32px Marcellus, "Noto Sans SC", Georgia, serif'
+  x.fillText(second ? `${a.kicker} · ${second.kicker}` : a.kicker, 80, 110)
+  x.fillStyle = '#efe2c6'; x.font = `600 ${dense ? 66 : 84}px "Cormorant Garamond", "Noto Serif SC", Georgia, serif`
+  let y = block(x, a.title, 80, py ? 230 : 200, 860, dense ? 66 : 84, dense ? 74 : 86, py)
+  if (second) { x.font = '600 44px "Cormorant Garamond", Georgia, serif'; x.fillStyle = '#d9c7a4'; y = block(x, second.title, 80, y + 4, 860, 44, 50) }
+  if (draw) { x.save(); x.translate(80, y - 10); draw(x); x.restore(); y += 380 }
+  const bodySize = dense ? 32 : 38
+  for (let i = 0; i < a.body.length; i++) {
+    x.font = `400 ${bodySize}px "Alegreya Sans", "Noto Sans SC", system-ui, sans-serif`; x.fillStyle = '#e3d3b2'
+    y = block(x, a.body[i], 80, y + (py ? 40 : 18), 860, bodySize, bodySize * 1.38, py) + 4
+    if (second?.body[i]) { x.font = '400 28px "Alegreya Sans", system-ui, sans-serif'; x.fillStyle = '#b9a787'; y = block(x, second.body[i], 80, y + 4, 860, 28, 36) + 6 }
+  }
   return tex(c)
 })
 
 /** Plan of Room 1 used on the discovery panel */
-export function drawPlan(x: CanvasRenderingContext2D) {
+export function drawPlan(x: CanvasRenderingContext2D, L: { west: string; east: string; north: string; south: string } = { west: 'WEST · embassies', east: 'EAST · India · door', north: 'NORTH · China', south: 'SOUTH · Samarkand' }) {
   const s = 300, ox = 260
   x.strokeStyle = '#e3cfa8'; x.lineWidth = 10
   x.strokeRect(ox, 20, s, s)
   x.fillStyle = '#1b140f'; x.fillRect(ox + s - 6, 20 + s / 2 - 30, 14, 60)
   x.fillStyle = '#c08a4a'; x.fillRect(ox + 4, 20 + s / 2 - 50, 26, 100)
-  x.font = '600 30px Marcellus, Georgia, serif'; x.fillStyle = '#efe2c6'; x.textAlign = 'center'
-  x.fillText('WEST · embassies', ox - 130, 20 + s / 2 + 10)
-  x.fillText('EAST · India · door', ox + s + 150, 20 + s / 2 + 10)
-  x.fillText('NORTH · China', ox + s / 2, 4)
-  x.fillText('SOUTH · Samarkand', ox + s / 2, 20 + s + 44)
+  x.font = '600 26px Marcellus, "Noto Sans SC", Georgia, serif'; x.fillStyle = '#efe2c6'; x.textAlign = 'center'
+  x.fillText(L.west, ox - 130, 20 + s / 2 + 10)
+  x.fillText(L.east, ox + s + 150, 20 + s / 2 + 10)
+  x.fillText(L.north, ox + s / 2, 4)
+  x.fillText(L.south, ox + s / 2, 20 + s + 44)
   x.textAlign = 'left'
 }

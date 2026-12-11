@@ -3,8 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { getMural, MH, MW, renderRelief } from '../art/murals'
 import { photoCanvas, usePhotos, wallPhoto, type Photo } from '../data/photos'
+import { PHOTO_SPOTS, photoRectToMural } from '../data/photoSpots'
+import { primaryPack, secondaryPack } from '../i18n/packs'
+import type { Lang } from '../i18n/en'
+import { pinyin } from 'pinyin-pro'
 import { HOTSPOTS } from '../data/content'
-import type { Hotspot, RenderMode, RoomId, WallId } from '../data/types'
+import type { RenderMode, RoomId, WallId } from '../data/types'
 import { useStore, type RoyalSide } from '../store'
 import { drawPlan, dustSprite, floorTex, panelTex, plasterTex } from './textures'
 
@@ -29,7 +33,7 @@ const WALL_FRAME: Record<WallId, { pos: [number, number, number]; rot: number }>
   south: { pos: [0, MUR_CY, HALF - 0.02], rot: Math.PI },
 }
 
-export function hotspotWorld(h: Hotspot, out = 0.04) {
+export function hotspotWorld(h: { wall: WallId; x: number; y: number; w: number; h: number }, out = 0.04) {
   const f = WALL_FRAME[h.wall]
   const lx = (h.x + h.w / 2 - 0.5) * MUR_W
   const ly = (0.5 - (h.y + h.h / 2)) * MUR_H
@@ -46,6 +50,20 @@ function stationFor(room: RoomId, side: RoyalSide): Station {
     case 'daily': return { pos: [3.4, EYE, 3.4], look: [-2, 1.5, -2] }
     case 'restoration': return { pos: [0.3, EYE, 0], look: [HALF, 2.0, 0] }
   }
+}
+
+interface Mark { id: string; wall: WallId; x: number; y: number; w: number; h: number; link?: string; lost: boolean }
+function photoMarks(wall: WallId, p: Photo): Mark[] {
+  return PHOTO_SPOTS[wall].map(s => ({ id: s.id, wall, link: s.link, lost: s.evidence === 'lost', ...photoRectToMural(s, p.width, p.height, MW, MH) }))
+}
+/** where the camera should stand to look at a point on a wall */
+function focusStation(wall: WallId, r: { x: number; y: number; w: number; h: number }): Station {
+  const p = hotspotWorld({ wall, ...r }, 0)
+  const n = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), WALL_FRAME[wall].rot)
+  const dist = THREE.MathUtils.clamp(Math.max(r.w * MUR_W, r.h * MUR_H * 1.6) * 1.9, 2.6, 4.4)
+  const pos = p.clone().addScaledVector(n, dist)
+  pos.y = THREE.MathUtils.clamp(p.y, 1.3, 2.3)
+  return { pos: [pos.x, pos.y, pos.z], look: [p.x, p.y, p.z] }
 }
 
 /** set while the pointer is dragging so clicks at the end of a drag are ignored */
@@ -77,13 +95,22 @@ function CameraRig() {
     cam.fov = size.width / size.height < 1 ? 78 : 58
     cam.updateProjectionMatrix()
   }, [camera, size])
-  const { room, royalSide, stationTick, pad, viewer, panel } = useStore()
+  const { room, royalSide, stationTick, pad, viewer, panel, focus, wallPhotos } = useStore()
+  const photos = usePhotos()
   const st = useRef({ pos: new THREE.Vector3(16, EYE, 0), yaw: Math.PI / 2, pitch: 0, keys: new Set<string>() })
   const tween = useRef<null | { p0: THREE.Vector3; p1: THREE.Vector3; y0: number; y1: number; q0: number; q1: number; t: number; dur: number }>(null)
   const reduced = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, [])
 
   useEffect(() => {
-    const s = stationFor(room, royalSide)
+    let s = stationFor(room, royalSide)
+    if (focus) {
+      const h = HOTSPOTS.find(x => x.id === focus)
+      if (h) {
+        const wp = wallPhotos ? wallPhoto(photos, h.wall) : null
+        const pm = wp ? photoMarks(h.wall, wp).find(m => m.link === focus) : null
+        s = focusStation(h.wall, pm ?? h)
+      }
+    }
     const p1 = new THREE.Vector3(...s.pos)
     const dir = new THREE.Vector3(...s.look).sub(p1).normalize()
     const y1 = Math.atan2(-dir.x, -dir.z)
@@ -93,7 +120,8 @@ function CameraRig() {
     dy = Math.atan2(Math.sin(dy), Math.cos(dy))
     const dist = st.current.pos.distanceTo(p1)
     tween.current = { p0: st.current.pos.clone(), p1, y0, y1: y0 + dy, q0: st.current.pitch, q1, t: 0, dur: reduced ? 0.01 : THREE.MathUtils.clamp(1.2 + dist * 0.12, 1.4, 3.2) }
-  }, [room, royalSide, stationTick, reduced])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room, royalSide, stationTick, reduced, focus])
 
   useEffect(() => {
     const el = gl.domElement
@@ -181,35 +209,38 @@ function canvasTex(cv: HTMLCanvasElement, srgb = true) {
   return t
 }
 
-function useMuralTexture(wall: WallId, mode: RenderMode, photo: Photo | null) {
+function useMuralTexture(wall: WallId, mode: RenderMode, photo: Photo | null, lang: Lang) {
   const [tex, setTex] = useState<THREE.CanvasTexture | null>(null)
   useEffect(() => {
     let alive = true
     let t: THREE.CanvasTexture | null = null
     if (photo) {
       photoCanvas(photo, 1).then(cv => { if (!alive) return; t = canvasTex(cv); setTex(t) })
-        .catch(() => { if (!alive) return; t = canvasTex(getMural(wall, mode, { transparentDoor: wall === 'east' })); setTex(t) })
+        .catch(() => { if (!alive) return; t = canvasTex(getMural(wall, mode, { transparentDoor: wall === 'east', lang })); setTex(t) })
     } else {
-      t = canvasTex(getMural(wall, mode, { transparentDoor: wall === 'east' }))
+      t = canvasTex(getMural(wall, mode, { transparentDoor: wall === 'east', lang }))
       setTex(t)
     }
     return () => { alive = false; t?.dispose() }
-  }, [wall, mode, photo])
+  }, [wall, mode, photo, lang])
   return tex
 }
 
 function Mural({ wall }: { wall: WallId }) {
-  const { mode, openViewer, wallPhotos } = useStore()
+  const { mode, openViewer, wallPhotos, lang } = useStore()
   const photos = usePhotos()
   const photo = wallPhotos ? wallPhoto(photos, wall) : null
-  const tex = useMuralTexture(wall, mode, photo)
+  const tex = useMuralTexture(wall, mode, photo, lang)
   const relief = useMemo(() => canvasTex(renderRelief(wall), false), [wall])
   const f = WALL_FRAME[wall]
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (dragState.dragged || !e.uv) return
-    if (photo) { openViewer({ wall }); return }
     const u = e.uv.x, v = 1 - e.uv.y
+    if (photo) {
+      const m = photoMarks(wall, photo).filter(h => u >= h.x && u <= h.x + h.w && v >= h.y && v <= h.y + h.h).sort((a, b) => a.w * a.h - b.w * b.h)[0]
+      openViewer({ wall, hotspot: m?.id }); return
+    }
     const hit = HOTSPOTS.filter(h => h.wall === wall && u >= h.x && u <= h.x + h.w && v >= h.y && v <= h.y + h.h)
       .sort((a, b) => a.w * a.h - b.w * b.h)[0]
     openViewer({ wall, hotspot: hit?.id })
@@ -225,42 +256,53 @@ function Mural({ wall }: { wall: WallId }) {
   )
 }
 
-function visibleHotspots(room: RoomId, side: RoyalSide) {
+const DAILY = (cats: string[]) => cats.some(c => c === 'clothing' || c === 'music' || c === 'animals')
+function wallsFor(room: RoomId, side: RoyalSide): WallId[] {
   switch (room) {
     case 'discovery': return []
-    case 'ambassadors': return HOTSPOTS.filter(h => h.wall === 'west')
-    case 'royal': return HOTSPOTS.filter(h => h.wall === side)
-    case 'daily': return HOTSPOTS.filter(h => h.categories.some(c => c === 'clothing' || c === 'music' || c === 'animals'))
-    case 'restoration': return HOTSPOTS.filter(h => h.wall === 'east')
+    case 'ambassadors': return ['west']
+    case 'royal': return [side]
+    case 'daily': return ['west', 'south', 'north', 'east']
+    case 'restoration': return ['east']
   }
 }
 
 function Markers() {
-  const { room, royalSide, openViewer, wallPhotos } = useStore()
+  const { room, royalSide, openViewer, wallPhotos, focus } = useStore()
   const photos = usePhotos()
-  const list = visibleHotspots(room, royalSide).filter(h => !(wallPhotos && wallPhoto(photos, h.wall)))
+  const marks: Mark[] = useMemo(() => {
+    const out: Mark[] = []
+    for (const w of wallsFor(room, royalSide)) {
+      const wp = wallPhotos ? wallPhoto(photos, w) : null
+      const list = wp ? photoMarks(w, wp) : HOTSPOTS.filter(h => h.wall === w).map(h => ({ id: h.id, wall: w, x: h.x, y: h.y, w: h.w, h: h.h, link: h.id, lost: h.evidence === 'lost' }))
+      out.push(...(room === 'daily' ? list.filter(m => { const h = HOTSPOTS.find(x => x.id === m.link); return h && DAILY(h.categories) }) : list))
+    }
+    if (focus && !out.some(m => m.link === focus)) {
+      const h = HOTSPOTS.find(x => x.id === focus)
+      if (h) out.push({ id: h.id, wall: h.wall, x: h.x, y: h.y, w: h.w, h: h.h, link: h.id, lost: false })
+    }
+    return out
+  }, [room, royalSide, wallPhotos, photos, focus])
   const group = useRef<THREE.Group>(null)
   const [hover, setHover] = useState<string | null>(null)
   useFrame(({ clock }) => {
     group.current?.children.forEach((m, i) => {
       const k = 1 + Math.sin(clock.elapsedTime * 2.2 + i) * 0.12
-      m.scale.setScalar(m.userData.id === hover ? 1.5 : k)
+      const focused = m.userData.link && m.userData.link === focus
+      m.scale.setScalar(focused ? 1.9 + Math.sin(clock.elapsedTime * 4) * 0.25 : m.userData.id === hover ? 1.5 : k)
     })
   })
   return (
     <group ref={group}>
-      {list.map(h => {
-        const p = hotspotWorld(h, 0.06)
-        return (
-          <mesh key={h.id} userData={{ id: h.id }} position={p} rotation={[0, WALL_FRAME[h.wall].rot, 0]}
-            onClick={e => { e.stopPropagation(); if (!dragState.dragged) openViewer({ wall: h.wall, hotspot: h.id }) }}
-            onPointerOver={e => { e.stopPropagation(); setHover(h.id); document.body.style.cursor = 'pointer' }}
-            onPointerOut={() => { setHover(null); document.body.style.cursor = '' }}>
-            <ringGeometry args={[0.07, 0.11, 40]} />
-            <meshBasicMaterial color={h.evidence === 'lost' ? '#bfb2a2' : '#ffd08a'} transparent opacity={0.95} toneMapped={false} />
-          </mesh>
-        )
-      })}
+      {marks.map(h => (
+        <mesh key={h.id} userData={{ id: h.id, link: h.link }} position={hotspotWorld(h, 0.06)} rotation={[0, WALL_FRAME[h.wall].rot, 0]}
+          onClick={e => { e.stopPropagation(); if (!dragState.dragged) openViewer({ wall: h.wall, hotspot: h.id }) }}
+          onPointerOver={e => { e.stopPropagation(); setHover(h.id); document.body.style.cursor = 'pointer' }}
+          onPointerOut={() => { setHover(null); document.body.style.cursor = '' }}>
+          <ringGeometry args={[0.07, 0.11, 40]} />
+          <meshBasicMaterial color={h.lost ? '#bfb2a2' : '#ffd08a'} transparent opacity={0.95} toneMapped={false} />
+        </mesh>
+      ))}
     </group>
   )
 }
@@ -355,20 +397,20 @@ function Architecture() {
 }
 
 function Panels() {
-  const { setRoom, setPanel } = useStore()
-  const panels = useMemo(() => [
-    { key: 'p1', x: 7.6, side: -1, t: panelTex('p1', 'ROOM 01 · THE DISCOVERY', 'Afrasiab, the mound of old Samarkand', [
-      'Afrasiab is the vast archaeological mound north of modern Samarkand — the site of the city until the Mongol conquest of 1220.',
-      'In the 7th century it was the capital of Sogdiana, a land of merchants linking China, Iran, India and the Turkic steppe.']) },
-    { key: 'p2', x: 7.6, side: 1, t: panelTex('p2', '1965 · THE ROAD CUT', 'Paintings under the bulldozer', [
-      'Road building through the middle of the mound exposed painted walls; some parts were destroyed before work stopped.',
-      'L. I. Al’baum excavated the site, Sector 23, and named its Room 1 the “Hall of the Ambassadors”.']) },
-    { key: 'p3', x: 10.6, side: -1, t: panelTex('p3', 'SECTOR 23 · ROOM 1', 'Four walls, four worlds', [
-      'Each wall shows a different part of the known world. A Tang-era Chinese text describes a Sogdian pavilion painted with foreign peoples on its walls — a striking parallel.'], drawPlan) },
-    { key: 'p4', x: 10.6, side: 1, t: panelTex('p4', 'HOW TO READ THIS MUSEUM', 'Evidence first', [
-      'The murals in this virtual hall are schematic renderings drawn from published descriptions — not photographs.',
-      'Switch between the surviving state, the line documentation and the reconstruction. Every detail is labelled by how certain it is.']) },
-  ], [])
+  const { setRoom, setPanel, lang, pinyinOn } = useStore()
+  const P = primaryPack(lang), S = secondaryPack(lang)
+  const py = (lang === 'zh' || lang === 'zhuz') && pinyinOn ? (t: string) => pinyin(t, { toneType: 'symbol' }) : undefined
+  const k = `${lang}-${py ? 'py' : ''}`
+  const panels = useMemo(() => ([
+    { key: 'p1', x: 7.6, side: -1 },
+    { key: 'p2', x: 7.6, side: 1 },
+    { key: 'p3', x: 10.6, side: -1 },
+    { key: 'p4', x: 10.6, side: 1 },
+  ] as const).map(p => ({
+    ...p,
+    t: panelTex(`${p.key}-${k}`, P.panels[p.key], S ? S.panels[p.key] : null, py, p.key === 'p3' ? (x: CanvasRenderingContext2D) => drawPlan(x, S ? { west: `${P.canvas.west}`, east: P.canvas.east, north: P.canvas.north, south: P.canvas.south } : P.canvas) : undefined),
+  })), [k]) // eslint-disable-line react-hooks/exhaustive-deps
+  const end = useMemo(() => panelTex(`end-${k}`, P.panels.end, S ? S.panels.end : null, py), [k]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <group>
       {panels.map(p => (
@@ -381,7 +423,7 @@ function Panels() {
       <mesh position={[CORR_X1 - 0.02, 2.0, 0]} rotation={[0, -Math.PI / 2, 0]}
         onClick={e => { e.stopPropagation(); if (!dragState.dragged) setRoom('ambassadors') }}>
         <planeGeometry args={[2.6, 3.2]} />
-        <meshStandardMaterial map={panelTex('end', 'MEMORY MUSEUM', 'The Hall of the Ambassadors', ['Samarkand, mid-7th century CE.', 'Turn around and walk through the doorway — the visitor’s first view is the west wall with the embassies.'])} roughness={0.9} />
+        <meshStandardMaterial map={end} roughness={0.9} />
       </mesh>
     </group>
   )

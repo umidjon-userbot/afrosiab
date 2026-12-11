@@ -20,6 +20,9 @@ const THUMB_W = 2560
 /** Hand-picked files (exact Commons titles) with the hotspots they illustrate. */
 const CURATED = [
   { file: 'Afrasiab. West wall of the Hall of the Ambassadors. Mid 7th century CE.jpg', wall: 'west', hotspots: ['w-center', 'w-sufa'] },
+  { file: 'Afrasiab. South wall of the Hall of the Ambassadors. 7th century CE.jpg', wall: 'south', hotspots: ['s-geese', 's-camel'] },
+  { file: 'Afrasiab. North wall of the Hall of the Ambassadors. 7th century CE.jpg', wall: 'north', hotspots: ['n-boat', 'n-hunt'] },
+  { file: 'Afrasiab East Wall.jpg', wall: 'east', hotspots: ['e-caravan', 'e-turtle'] },
   { file: 'Ambassadors from Chaganian (central figure, inscription of the neck), and Chach (modern Tashkent) to king Varkhuman of Samarkand. 648-651 CE, Afrasiyab Museum, Samarkand, Uzbekistan.jpg', hotspots: ['w-inscription', 'w-iranian'] },
   { file: 'Ambassadors from Chaganian (central figure, inscription of the neck), and Chach (modern Tashkent) to king Varkhuman of Samarkand. 648-651 CE, Afrasiyab, Samarkand.jpg', hotspots: ['w-inscription', 'w-iranian'] },
   { file: 'Delegate from Chaganian in the Afrasiab murals 650 CE.jpg', hotspots: ['w-inscription', 'w-roundels'] },

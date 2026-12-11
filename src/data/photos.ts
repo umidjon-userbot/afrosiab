@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MH, MW } from '../art/murals'
 import type { WallId } from './types'
+import { WALL_PHOTO_ID } from './photoSpots'
 
 /** A freely licensed photograph fetched at build time by scripts/fetch-photos.mjs */
 export interface Photo {
@@ -40,7 +41,7 @@ export function usePhotos() {
 }
 
 export const photosForHotspot = (all: Photo[], id: string) => all.filter(p => p.hotspots.includes(id))
-export const wallPhoto = (all: Photo[], wall: WallId) => all.find(p => p.wall === wall) ?? null
+export const wallPhoto = (all: Photo[], wall: WallId) => all.find(p => p.id === WALL_PHOTO_ID[wall]) ?? all.find(p => p.wall === wall) ?? null
 
 const imgCache = new Map<string, Promise<HTMLImageElement>>()
 export function loadImage(src: string) {

@@ -5,6 +5,8 @@ import MuralViewer from './components/MuralViewer'
 import { DailyLifePanel, RestorationStudio, TimelineOverlay } from './components/Overlays'
 import { Lightbox, PhotoGallery } from './components/Photos'
 import { loadPhotos } from './data/photos'
+import { AmbientSound, Captions, TourController } from './components/Guide'
+import { loadAudioIndex } from './audio/guide'
 import { StoreProvider, useStore } from './store'
 
 const Museum = lazy(() => import('./three/Museum'))
@@ -16,8 +18,12 @@ function useIsTouch() {
 }
 
 function Experience() {
-  const { entered, viewer, panel, resetStation, lightbox } = useStore()
-  useEffect(() => { loadPhotos() }, [])
+  const { entered, viewer, panel, resetStation, lightbox, lang, tour } = useStore()
+  useEffect(() => { loadPhotos(); loadAudioIndex() }, [])
+  useEffect(() => {
+    document.documentElement.lang = lang === 'zhuz' ? 'zh-Hans' : lang === 'zh' ? 'zh-Hans' : lang
+    document.documentElement.dataset.lang = lang
+  }, [lang])
   const [ready, setReady] = useState(false)
   const touch = useIsTouch()
   useEffect(() => { if (entered) resetStation() }, [entered]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -37,12 +43,15 @@ function Experience() {
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .6, duration: 1 }}>
           <TopBar />
           <RoomCard />
-          <div className="pointer-events-none fixed bottom-5 right-5 z-20 hidden sm:block"><ModeSwitch /></div>
-          <div className="pointer-events-none fixed inset-x-3 top-[64px] z-20 flex justify-end sm:hidden"><ModeSwitch compact /></div>
+          {tour === null && <div className="pointer-events-none fixed bottom-5 right-5 z-20 hidden sm:block"><ModeSwitch /></div>}
+          {tour === null && <div className="pointer-events-none fixed inset-x-3 top-[172px] z-20 flex justify-end sm:hidden"><ModeSwitch compact /></div>}
           {touch && <div className="pointer-events-none fixed right-3 top-[42%] z-20 sm:right-5 sm:top-auto sm:bottom-[150px]"><MovePad /></div>}
           <Hints />
+          <TourController />
         </motion.div>
       )}
+      <Captions />
+      <AmbientSound />
 
       <AnimatePresence>
         {panel === 'timeline' && <TimelineOverlay key="tl" />}

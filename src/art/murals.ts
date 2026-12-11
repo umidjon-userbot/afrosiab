@@ -1,4 +1,6 @@
 import type { RenderMode, WallId } from '../data/types'
+import type { Lang } from '../i18n/en'
+import { primaryPack, secondaryPack } from '../i18n/packs'
 import { PAL, Painter, blob, jagged, rng, type Mode } from './painter'
 import { armillary, boat, camel, fish, goose, horse, leopard, monster, person, rider, temple, tree, turtle } from './figures'
 
@@ -194,10 +196,14 @@ function background(ctx: CanvasRenderingContext2D, wall: WallId) {
 
 const WALL_SEED: Record<WallId, number> = { west: 101, south: 202, north: 303, east: 404 }
 
-export interface RenderOpts { boundary?: boolean; transparentDoor?: boolean; scale?: number }
+export interface RenderOpts { boundary?: boolean; transparentDoor?: boolean; scale?: number; lang?: Lang }
+
+const FONT = '"Cormorant Garamond", "Noto Serif SC", Georgia, serif'
 
 export function renderMural(wall: WallId, mode: RenderMode, o: RenderOpts = {}): HTMLCanvasElement {
   const scale = o.scale ?? 1
+  const LP = primaryPack(o.lang ?? 'en'), LS = secondaryPack(o.lang ?? 'en')
+  const lbl = (k: 'lost' | 'recon' | 'entrance' | 'docline') => (LS ? `${LP.canvas[k]} · ${LS.canvas[k]}` : LP.canvas[k])
   const cv = document.createElement('canvas')
   cv.width = Math.round(MW * scale); cv.height = Math.round(MH * scale)
   const ctx = cv.getContext('2d')!
@@ -244,10 +250,10 @@ export function renderMural(wall: WallId, mode: RenderMode, o: RenderOpts = {}):
     // scale bar: 1 m = MW / 11.52
     const m = MW / 11.52
     ctx.fillStyle = '#2a2018'; ctx.fillRect(40, MH - 24, m, 6); ctx.fillStyle = '#efe7d4'; ctx.fillRect(40 + m / 2, MH - 23, m / 2 - 1, 4)
-    ctx.font = '600 15px Georgia, serif'; ctx.fillStyle = '#2a2018'
+    ctx.font = `600 15px ${FONT}`; ctx.fillStyle = '#2a2018'
     ctx.fillText('0', 36, MH - 30); ctx.fillText('1 m', 30 + m, MH - 30)
     ctx.textAlign = 'right'
-    ctx.fillText(`AFRASIAB · SECTOR 23 · ROOM 1 · ${wall.toUpperCase()} WALL — schematic line record, hatched = lacuna`, MW - 30, MH - 14)
+    ctx.fillText(`AFRASIAB · 23 · 1 · ${LP.walls[wall].name.toUpperCase()} — ${lbl('docline')}`, MW - 30, MH - 14)
   } else {
     // reconstruction
     if (o.boundary !== false) {
@@ -256,10 +262,10 @@ export function renderMural(wall: WallId, mode: RenderMode, o: RenderOpts = {}):
     }
     ctx.save(); ctx.fillStyle = plaster(ctx); ctx.globalAlpha = .92; ctx.fill(L.unknown, L.rule); ctx.restore()
     ctx.save(); ctx.strokeStyle = 'rgba(30,18,10,.6)'; ctx.lineWidth = 3; ctx.stroke(L.unknown); ctx.restore()
-    ctx.font = '600 22px Georgia, serif'; ctx.fillStyle = 'rgba(40,26,16,.75)'; ctx.textAlign = 'center'
-    for (const [x, y] of L.unknownLabel) ctx.fillText('LOST — CONTENT UNKNOWN', x, y)
-    ctx.textAlign = 'right'; ctx.font = '600 16px Georgia, serif'; ctx.fillStyle = 'rgba(239,226,198,.85)'
-    ctx.fillText('ARTISTIC RECONSTRUCTION — not a facsimile', MW - 24, MH - 12)
+    ctx.font = `600 22px ${FONT}`; ctx.fillStyle = 'rgba(40,26,16,.75)'; ctx.textAlign = 'center'
+    for (const [x, y] of L.unknownLabel) ctx.fillText(lbl('lost'), x, y)
+    ctx.textAlign = 'right'; ctx.font = `600 16px ${FONT}`; ctx.fillStyle = 'rgba(239,226,198,.85)'
+    ctx.fillText(lbl('recon'), MW - 24, MH - 12)
   }
 
   if (wall === 'east') {
@@ -269,8 +275,8 @@ export function renderMural(wall: WallId, mode: RenderMode, o: RenderOpts = {}):
       const g = ctx.createLinearGradient(0, y0, 0, MH); g.addColorStop(0, '#120c08'); g.addColorStop(1, '#2a1d13')
       ctx.fillStyle = pm === 'line' ? '#d8ccb2' : g; ctx.fillRect(x0, y0, x1 - x0, MH - y0)
       ctx.strokeStyle = pm === 'line' ? '#2a2018' : 'rgba(0,0,0,.6)'; ctx.lineWidth = 3; ctx.strokeRect(x0, y0, x1 - x0, MH - y0)
-      ctx.fillStyle = pm === 'line' ? '#2a2018' : 'rgba(227,207,168,.55)'; ctx.font = '600 18px Georgia, serif'; ctx.textAlign = 'center'
-      ctx.fillText('ENTRANCE', (x0 + x1) / 2, y0 + 60)
+      ctx.fillStyle = pm === 'line' ? '#2a2018' : 'rgba(227,207,168,.55)'; ctx.font = `600 18px ${FONT}`; ctx.textAlign = 'center'
+      ctx.fillText(lbl('entrance'), (x0 + x1) / 2, y0 + 60)
     }
   }
   return cv
