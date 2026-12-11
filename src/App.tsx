@@ -3,7 +3,7 @@ import { SogdianSheet } from './components/Sogdian'
 import { FrameSheet } from './components/Frame'
 import { AnimatePresence, motion } from 'framer-motion'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Hints, Loading, ModeSwitch, MovePad, RoomCard, TopBar } from './components/Chrome'
+import { Hints, LampToast, Loading, ModeSwitch, MovePad, RoomCard, TopBar, ViewMenu } from './components/Chrome'
 import MuralViewer from './components/MuralViewer'
 import { DailyLifePanel, RestorationStudio, TimelineOverlay } from './components/Overlays'
 import { Lightbox, PhotoGallery } from './components/Photos'
@@ -48,7 +48,8 @@ function Experience() {
           <TopBar />
           <RoomCard />
           {tour === null && <div className="pointer-events-none fixed bottom-5 right-5 z-20 hidden sm:block"><ModeSwitch /></div>}
-          {tour === null && <div className="pointer-events-none fixed inset-x-3 top-[172px] z-20 flex justify-end sm:hidden"><ModeSwitch compact /></div>}
+          {tour === null && <div className="pointer-events-none fixed inset-x-3 top-[120px] z-20 flex justify-end sm:hidden"><ViewMenu /></div>}
+          <LampToast />
           {touch && <div className="pointer-events-none fixed right-3 top-[42%] z-20 sm:right-5 sm:top-auto sm:bottom-[150px]"><MovePad /></div>}
           <Hints />
           <TourController />

@@ -108,6 +108,7 @@ export const uz: Pack = {
     sgAbout: 'So‘g‘d yozuvi oromiy yozuvidan kelib chiqqan. U o‘ngdan chapga yoziladi va ko‘p harflar keyingisiga ulanadi. Shu zaldagi Chag‘oniyon elchisi to‘nidagi yozuv aynan shu yozuvda. Keyinchalik so‘g‘d yozuvidan uyg‘ur yozuvi, u orqali esa mo‘g‘ul va manchu yozuvlari kelib chiqqan.',
     sgHonest: 'Bu soddalashtirilgan, talaffuzga asoslangan yozilish. Haqiqiy so‘g‘d imlosi tarixiy bo‘lgan: qisqa unlilarning ko‘pi yozilmagan, oromiycha so‘z-belgilar ishlatilgan. Shuning uchun bu yerda yozilgan so‘z taxminiy shakl, manbalarda uchraydigan yozilish emas.',
     sgOpen: 'So‘g‘d yozuvida yozish',
+    viewMenu: 'Ko‘rinish',
     lampOn: '🪔 Moy chiroq',
     lampNote: 'Taxminiy tasavvur: VII asrda zal moy chiroqlar va eshikdan tushgan kunduzgi yorug‘lik bilan yoritilgan bo‘lishi mumkin. Bu yerdagi chiroqlarning soni va joyi o‘ylab topilgan.',
     panoOpen: '360° ko‘rinish',

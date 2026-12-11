@@ -228,7 +228,28 @@ export function RoomCard() {
 }
 
 // ───────────────────────── Mode switch & hints ─────────────────────────
-export function ModeSwitch({ compact }: { compact?: boolean }) {
+/** Phones: one small button that opens the view options, so the hall stays visible. */
+export function ViewMenu() {
+  const [open, setOpen] = useState(false)
+  const { t } = useI18n()
+  const { lampMode, wallPhotos } = useStore()
+  return (
+    <div className="pointer-events-auto flex flex-col items-end gap-1">
+      <button className="btn px-3 text-[13px]" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        👁 {t('viewMenu')}{wallPhotos ? ' · 📷' : ''}{lampMode ? ' · 🪔' : ''} {open ? '▴' : '▾'}
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="w-[min(330px,calc(100vw-24px))]">
+            <ModeSwitch compact onPick={() => setOpen(false)} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+export function ModeSwitch({ compact, onPick }: { compact?: boolean; onPick?: () => void }) {
   const { mode, setMode, wallPhotos, setWallPhotos, setPanel, lampMode, setLampMode } = useStore()
   const { t, P } = useI18n()
   const photos = usePhotos()
@@ -239,7 +260,7 @@ export function ModeSwitch({ compact }: { compact?: boolean }) {
       {!compact && <div className="font-caps text-[13px] text-bronze-400">{t('wallsShow')}</div>}
       <div className={`grid grid-cols-3 gap-1 ${compact ? '' : 'mt-2'}`} role="radiogroup" aria-label={t('wallsShow')}>
         {modes.map(m => (
-          <button key={m} role="radio" aria-checked={mode === m && !wallPhotos} aria-pressed={mode === m && !wallPhotos} onClick={() => { setWallPhotos(false); setMode(m) }} className="btn px-1 text-[13px] leading-tight" title={P.modes[m].long}>
+          <button key={m} role="radio" aria-checked={mode === m && !wallPhotos} aria-pressed={mode === m && !wallPhotos} onClick={() => { setWallPhotos(false); setMode(m); onPick?.() }} className="btn px-1 text-[13px] leading-tight" title={P.modes[m].long}>
             {compact ? P.modes[m].short.split(' ')[0] : P.modes[m].short}
           </button>
         ))}
@@ -247,7 +268,7 @@ export function ModeSwitch({ compact }: { compact?: boolean }) {
       {photos.length > 0 && (
         <div className={`flex gap-1 ${compact ? 'mt-1' : 'mt-2'}`}>
           {hasWallPhoto && (
-            <button className="btn flex-1 px-2 text-[13px]" aria-pressed={wallPhotos} onClick={() => setWallPhotos(!wallPhotos)} title={t('notePhoto')}>
+            <button className="btn flex-1 px-2 text-[13px]" aria-pressed={wallPhotos} onClick={() => { setWallPhotos(!wallPhotos); onPick?.() }} title={t('notePhoto')}>
               {t('photoWalls')}{wallPhotos ? ' ✓' : ''}
             </button>
           )}
@@ -255,10 +276,10 @@ export function ModeSwitch({ compact }: { compact?: boolean }) {
         </div>
       )}
       <div className={`flex gap-1 ${compact ? 'mt-1' : 'mt-2'}`}>
-        <button className="btn flex-1 px-2 text-[13px]" aria-pressed={lampMode} onClick={() => setLampMode(!lampMode)} title={t('lampNote')}>{t('lampOn')}{lampMode ? ' ✓' : ''}</button>
+        <button className="btn flex-1 px-2 text-[13px]" aria-pressed={lampMode} onClick={() => { setLampMode(!lampMode); onPick?.() }} title={t('lampNote')}>{t('lampOn')}{lampMode ? ' ✓' : ''}</button>
         <button className="btn flex-1 px-2 text-[13px]" onClick={() => setPanel('pano')}>{t('panoOpen')}</button>
       </div>
-      {lampMode && <p className="mt-2 text-[13px] leading-snug text-sand-400"><T k="lampNote" /></p>}
+      {!compact && lampMode && <p className="mt-2 text-[13px] leading-snug text-sand-400"><T k="lampNote" /></p>}
       {!compact && !lampMode && <p className="mt-2 text-[13px] leading-snug text-sand-400">{wallPhotos ? <T k="notePhoto" /> : <T k="noteSchematic" />}</p>}
     </div>
   )
@@ -280,6 +301,23 @@ export function MovePad() {
       <button className={b} aria-label={t('back')} {...hold(-1, 0)}>▼</button>
       <button className={b} aria-label={t('right')} {...hold(0, 1)}>▶</button>
     </div>
+  )
+}
+
+/** a short note that appears when oil-lamp lighting is switched on (phones show no side panel) */
+export function LampToast() {
+  const { lampMode } = useStore()
+  const [show, setShow] = useState(false)
+  useEffect(() => { if (!lampMode) { setShow(false); return } setShow(true); const tm = setTimeout(() => setShow(false), 6500); return () => clearTimeout(tm) }, [lampMode])
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div className="pointer-events-none fixed left-1/2 top-[120px] z-20 w-[min(520px,calc(100vw-24px))] -translate-x-1/2 rounded-sm bg-clay-950/85 px-4 py-2 text-center text-[13px] leading-snug text-sand-300 sm:hidden"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <T k="lampNote" />
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 

@@ -111,6 +111,7 @@ export const UI = {
   sgAbout: 'Sogdian script grew out of Aramaic writing. It runs right to left and most letters join to the next one. The inscription on the robe of the Chaganian envoy in this hall is written in it. Later the Uyghur script, and through it the Mongolian and Manchu scripts, developed from Sogdian writing.',
   sgHonest: 'This is a simplified phonetic spelling. Real Sogdian spelling was historical: it left most short vowels unwritten and used Aramaic word-signs, so a word written here is an approximation, not an attested form.',
   sgOpen: 'Write in Sogdian',
+  viewMenu: 'View',
   lampOn: '🪔 Oil lamps',
   lampNote: 'An imagined view: in the 7th century the hall may have been lit by oil lamps and by daylight from the door. The number and places of the lamps here are invented.',
   panoOpen: '360° view',

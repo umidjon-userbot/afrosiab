@@ -231,7 +231,8 @@ function Mural({ wall }: { wall: WallId }) {
   const photos = usePhotos()
   const photo = wallPhotos ? wallPhoto(photos, wall) : null
   const tex = useMuralTexture(wall, mode, photo, lang)
-  const relief = useMemo(() => canvasTex(renderRelief(wall), false), [wall])
+  // the relief bump map is only needed for the schematic; skip the work when the photo is shown
+  const relief = useMemo(() => (photo ? null : canvasTex(renderRelief(wall), false)), [wall, photo])
   const f = WALL_FRAME[wall]
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
@@ -250,7 +251,7 @@ function Mural({ wall }: { wall: WallId }) {
     <mesh position={f.pos} rotation={[0, f.rot, 0]} onClick={onClick}
       onPointerOver={() => (document.body.style.cursor = 'pointer')} onPointerOut={() => (document.body.style.cursor = '')}>
       <planeGeometry args={[MUR_W, MUR_H]} />
-      <meshStandardMaterial key={photo ? 'p' : 's'} map={tex} bumpMap={photo ? tex : relief} bumpScale={photo ? 0.35 : mode === 'documentation' ? 0.15 : 1.4}
+      <meshStandardMaterial key={photo ? 'p' : 's'} map={tex} bumpMap={photo ? tex : relief ?? undefined} bumpScale={photo ? 0.35 : mode === 'documentation' ? 0.15 : 1.4}
         roughness={0.92} metalness={0} transparent={wall === 'east' && !photo} alphaTest={wall === 'east' && !photo ? 0.5 : 0} />
     </mesh>
   )
@@ -310,7 +311,7 @@ function Markers() {
 function Dust() {
   const ref = useRef<THREE.Points>(null)
   const { geo, speeds } = useMemo(() => {
-    const n = 1400
+    const n = matchMedia('(pointer: coarse)').matches ? 450 : 1100
     const pos = new Float32Array(n * 3), sp = new Float32Array(n)
     for (let i = 0; i < n; i++) {
       const inCorr = i % 5 === 0
@@ -488,7 +489,8 @@ function PhotoFrames() {
 
 /** an oil lamp: clay body, flame and a flickering warm light */
 const LAMPS: { p: [number, number, number]; light: boolean }[] = [
-  { p: [-HALF + 1.0, 0.04, -1.4], light: true }, { p: [-HALF + 1.0, 0.04, 1.4], light: true },
+  { p: [-HALF + 1.0, 0.04, -1.4], light: true }, { p: [-HALF + 1.0, 0.04, 1.4], light: false },
+  { p: [-HALF + 0.4, 0.47, 0], light: true }, // on the sufa
   { p: [-2.6, 0.35, -HALF + 0.35], light: true }, { p: [2.6, 0.35, -HALF + 0.35], light: false },
   { p: [2.6, 0.35, HALF - 0.35], light: true }, { p: [-2.6, 0.35, HALF - 0.35], light: false },
   { p: [HALF - 0.6, 0.02, -2.2], light: true }, { p: [HALF - 0.6, 0.02, 2.2], light: false },
@@ -526,6 +528,26 @@ function glowTex() {
   r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,200,120,.6)'); r.addColorStop(1, 'rgba(255,140,40,0)')
   g.fillStyle = r; g.fillRect(0, 0, 64, 64)
   _glow = new THREE.CanvasTexture(c); return _glow
+}
+
+/** Lowers the render resolution when the device can't keep up (phones, old laptops). */
+function AdaptiveDpr() {
+  const setDpr = useThree(s => s.setDpr)
+  const acc = useRef({ t: 0, n: 0, level: 0 })
+  const levels = useMemo(() => {
+    const dev = Math.min(window.devicePixelRatio || 1, 2)
+    return [Math.min(dev, matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75), Math.min(dev, 1.25), 1, 0.8]
+  }, [])
+  useEffect(() => { setDpr(levels[0]) }, [levels, setDpr])
+  useFrame((_, dt) => {
+    const a = acc.current
+    a.t += Math.min(dt, 0.25); a.n++
+    if (a.t < 2) return
+    const fps = a.n / a.t; a.t = 0; a.n = 0
+    if (fps < 38 && a.level < levels.length - 1) { a.level++; setDpr(levels[a.level]) }
+    else if (fps > 57 && a.level > 0) { a.level--; setDpr(levels[a.level]) }
+  })
+  return null
 }
 
 function Lights() {
@@ -573,6 +595,7 @@ export default function Museum() {
     <Canvas dpr={[1, 1.75]} camera={{ fov: 58, near: 0.05, far: 60, position: [16, EYE, 0] }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       onCreated={({ scene }) => { scene.background = new THREE.Color('#0b0705'); scene.fog = new THREE.Fog('#0b0705', 9, 26) }}>
+      <AdaptiveDpr />
       <Lights />
       <Architecture />
       {(['west', 'south', 'north', 'east'] as WallId[]).map(w => <Mural key={w} wall={w} />)}
