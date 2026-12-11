@@ -74,6 +74,10 @@ function Experience() {
   )
 }
 
+const GuidePad = lazy(() => import('./components/GuidePad'))
+
 export default function App() {
-  return <StoreProvider><Experience /></StoreProvider>
+  // #gid — the phone audio-guide keypad used with the printed map
+  const pad = location.hash.startsWith('#gid')
+  return <StoreProvider>{pad ? <Suspense fallback={null}><GuidePad /></Suspense> : <Experience />}</StoreProvider>
 }

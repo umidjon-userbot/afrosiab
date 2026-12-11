@@ -54,7 +54,7 @@ export function ListenButton({ nkey, compact }: { nkey: string; compact?: boolea
 
 /** Live captions while the guide speaks; words light up in time with the AI voice */
 /** a small picture of the part being described: from the photograph when it is marked there, otherwise from the schematic */
-function CaptionThumb({ hkey }: { hkey: string }) {
+export function CaptionThumbFor({ hkey }: { hkey: string }) {
   const { wallPhotos, mode } = useStore()
   const photos = usePhotos()
   const h = HOTSPOTS.find(x => x.id === hkey)
@@ -94,7 +94,7 @@ export function Captions() {
             {/* progress along the top edge */}
             <div className="absolute inset-x-0 top-0 h-[3px] bg-bronze-400/15"><div className="h-full bg-gradient-to-r from-bronze-500 to-[#ffd08a] transition-[width] duration-200" style={{ width: `${progress * 100}%` }} /></div>
             <div className="flex gap-4 px-4 pb-3 pt-4 sm:px-5">
-              {key && !isRoom && <div className="hidden sm:block"><CaptionThumb hkey={key} /></div>}
+              {key && !isRoom && <div className="hidden sm:block"><CaptionThumbFor hkey={key} /></div>}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className={`eq ${gs.paused ? 'eq-paused' : ''}`} aria-hidden><i /><i /><i /><i /></span>
