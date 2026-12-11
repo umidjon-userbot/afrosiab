@@ -130,9 +130,11 @@ export const UI = {
   frSave: 'Save', frShare: 'Share',
   frNoShare: 'Sharing is not available in this browser, so the picture was saved instead.',
   frPrivacy: 'Your photo never leaves this device: the picture is made in your browser and is not uploaded anywhere.',
-  frAbout: 'The pearl roundel — a circle framed by a band of “pearls” — is a typical Sogdian silk pattern; envoys wear robes with it on the west wall. The name is spelt phonetically and is an approximation.',
+  frAbout: 'The pearl roundel — a circle framed by a band of “pearls” — is a typical Sogdian silk pattern. The animals offered here (senmurv, boar’s head, winged horse, a bird holding a necklace, stag) all appear in roundels on Sogdian and Sasanian-style silks; envoys on the west wall wear robes with boar heads and senmurvs. The drawings are simplified, and the name is spelt phonetically.',
   frCaption: 'Afrasiab · Hall of the Ambassadors · 7th century',
   frOpen: 'Be a Sogdian envoy',
+  frMotif: 'Silk pattern (the animal in the roundels)',
+  frColour: 'Silk colour',
   divider: 'Comparison divider',
   close: 'Close',
   language: 'Language',
@@ -158,6 +160,8 @@ export interface Pack {
   ps: Record<string, { title: string; text: string }>
   panels: Record<PanelId, { kicker: string; title: string; body: string[] }>
   canvas: { lost: string; recon: string; entrance: string; docline: string; west: string; east: string; north: string; south: string }
+  motifs: Record<'senmurv' | 'boar' | 'horse' | 'duck' | 'stag', string>
+  palettes: Record<'red' | 'blue' | 'green', string>
 }
 
 const obj = <T, V>(arr: T[], key: (t: T) => string, val: (t: T) => V) => Object.fromEntries(arr.map(a => [key(a), val(a)]))
@@ -174,6 +178,8 @@ export const en: Pack = {
     reconstruction: { short: 'Reconstruction', long: 'Artistic reconstruction — lost parts completed hypothetically; dashed outline marks what is lost' },
   },
   tl: obj(TIMELINE, t => t.id, t => ({ date: t.date, title: t.title, text: t.text })),
+  motifs: { senmurv: 'Senmurv (simurgh)', boar: 'Boar’s head', horse: 'Winged horse', duck: 'Bird with a necklace', stag: 'Stag' },
+  palettes: { red: 'Red', blue: 'Blue', green: 'Green' },
   ps: {
     'west-upper': { title: 'Remains of an upper register', text: 'Above the main procession, traces of smaller seated figures survive. The upper parts of the walls are almost entirely lost.' },
     'west-figures': { title: 'Procession of standing figures', text: 'The figures here survive mostly as dark silhouettes. Which delegation each group belongs to is read differently in different reconstructions.' },
