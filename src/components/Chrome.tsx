@@ -170,11 +170,13 @@ export function RoomCard() {
       { k: 'stepIn' as const, on: () => setRoom('ambassadors'), primary: true },
       { k: 'openTimeline' as const, on: () => setPanel('timeline') },
       { k: 'originalPhotos' as const, on: () => setPanel('photos') },
+      { k: 'sgOpen' as const, on: () => setPanel('sogdian') },
     ],
     ambassadors: [
       { k: 'studyWest' as const, on: () => openViewer({ wall: 'west' }), primary: true },
       { k: 'inscription' as const, on: () => openViewer({ wall: 'west', hotspot: 'w-inscription' }) },
       { k: 'cmpOpen' as const, on: () => openCompare('west') },
+      { k: 'sgOpen' as const, on: () => setPanel('sogdian') },
     ],
     royal: [
       { k: (royalSide === 'south' ? 'studySouth' : 'studyNorth') as 'studySouth', on: () => openViewer({ wall: royalSide }), primary: true },

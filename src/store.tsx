@@ -5,7 +5,7 @@ import type { Lang } from './i18n/en'
 
 export type RoyalSide = 'south' | 'north'
 export interface ViewerState { wall: WallId; hotspot?: string }
-export type Panel = null | 'timeline' | 'daily' | 'restoration' | 'photos' | 'help' | 'compare'
+export type Panel = null | 'timeline' | 'daily' | 'restoration' | 'photos' | 'help' | 'compare' | 'sogdian'
 
 interface Store {
   room: RoomId; setRoom: (r: RoomId) => void

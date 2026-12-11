@@ -1,4 +1,5 @@
 import { CompareSheet } from './components/Compare'
+import { SogdianSheet } from './components/Sogdian'
 import { AnimatePresence, motion } from 'framer-motion'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Hints, Loading, ModeSwitch, MovePad, RoomCard, TopBar } from './components/Chrome'
@@ -60,6 +61,7 @@ function Experience() {
         {panel === 'restoration' && <RestorationStudio key="rest" />}
         {panel === 'photos' && <PhotoGallery key="photos" />}
         {panel === 'compare' && <CompareSheet key="compare" />}
+        {panel === 'sogdian' && <SogdianSheet key="sogdian" />}
       </AnimatePresence>
       <AnimatePresence>{viewer && <MuralViewer key="viewer" v={viewer} />}</AnimatePresence>
       <AnimatePresence>{lightbox && <Lightbox key="lightbox" p={lightbox} />}</AnimatePresence>

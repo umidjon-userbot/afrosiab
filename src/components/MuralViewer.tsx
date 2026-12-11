@@ -52,7 +52,7 @@ export function photoSpots(wall: WallId, pw: number, ph: number): Spot[] {
 }
 
 export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
-  const { openViewer, mode: globalMode, wallPhotos: globalPhotos, openCompare } = useStore()
+  const { openViewer, mode: globalMode, wallPhotos: globalPhotos, openCompare, setPanel } = useStore()
   const { t, P, lang } = useI18n()
   const wall = viewer.wall
   const [mode, setMode] = useState<RenderMode>(globalMode)
@@ -271,6 +271,7 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
                 <div className="flex justify-center rounded-sm border border-bronze-400/30 bg-clay-950">
                   <Crop rect={selected} wall={wall} mode={mode} src={photoMode ? photoCv : null} className="max-h-[280px] max-w-full" label={t('magnified')} />
                 </div>
+                {selected.link === 'w-inscription' && <button className="btn w-full justify-center px-4 py-2" onClick={() => { openViewer(null); setPanel('sogdian') }}>𐼼 {t('sgOpen')}</button>}
                 {!photoMode && selected.link && <PhotoStrip photos={photosForHotspot(photos, selected.link)} />}
                 <section>
                   <h4 className="font-caps text-[13px] text-bronze-400"><T k="whatYouSee" inline /></h4>
