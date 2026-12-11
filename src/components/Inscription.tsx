@@ -17,19 +17,19 @@ export function InscriptionSheet() {
   const primary = (lang === 'zhuz' ? 'zh' : lang) as 'uz' | 'ru' | 'en' | 'zh'
   const second = lang === 'zhuz' ? ('uz' as const) : null
 
-  // with Uzbek on, each passage is read aloud by the audio guide's voice; other languages advance on a timer
-  const withAudio = primary === 'uz'
+  // in Uzbek and Chinese each passage is read aloud by the audio guide's voice; other languages advance on a timer
+  const withAudio = primary === 'uz' || primary === 'zh'
   useEffect(() => {
     if (!auto) return
     if (active < 0) { const tm = setTimeout(() => setActive(0), 500); return () => clearTimeout(tm) }
     const next = () => { if (active >= INSCRIPTION.length - 1) setAuto(false); else setActive(a => a + 1) }
     if (withAudio) {
-      const a = new Audio(`./audio/insc-${active + 1}-uz.mp3`)
+      const a = new Audio(`./audio/insc-${active + 1}-${primary}.mp3`)
       let done = false
       const go = () => { if (!done) { done = true; setTimeout(next, 700) } }
       a.onended = go
-      a.onerror = () => setTimeout(go, Math.max(3500, INSCRIPTION[active].uz.length * 65))
-      a.play().catch(() => setTimeout(go, Math.max(3500, INSCRIPTION[active].uz.length * 65)))
+      a.onerror = () => setTimeout(go, Math.max(3500, INSCRIPTION[active][primary].length * (primary === 'zh' ? 220 : 65)))
+      a.play().catch(() => setTimeout(go, Math.max(3500, INSCRIPTION[active][primary].length * (primary === 'zh' ? 220 : 65))))
       return () => { done = true; a.pause() }
     }
     const tm = setTimeout(next, Math.max(3500, INSCRIPTION[active][primary].length * 65))
