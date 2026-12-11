@@ -6,6 +6,7 @@ let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let timer = 0
 let running = false
+let music: HTMLAudioElement | null = null
 
 function noiseBuffer(c: AudioContext) {
   const b = c.createBuffer(1, c.sampleRate * 4, c.sampleRate)
@@ -42,6 +43,20 @@ export function startAmbient() {
   const wet = c.createGain(); wet.gain.value = 0.35
   verb.connect(wet); wet.connect(master); master.connect(c.destination)
 
+  // the background music bed (a loop cut from the museum's own film); the generative sound below is the fallback
+  const el = new Audio('./audio/bgm.mp3')
+  el.loop = true
+  music = el
+  try {
+    const src = c.createMediaElementSource(el), mg = c.createGain()
+    mg.gain.value = 0.55
+    src.connect(mg); mg.connect(master)
+  } catch { /* plays outside the graph */ }
+  el.play().catch(() => { if (running && music === el) { music = null; generative(c, verb) } })
+}
+
+function generative(c: AudioContext, verb: AudioNode) {
+  if (!master) return
   // drone
   for (const [f, v] of [[73.42, 0.05], [110, 0.035], [146.83, 0.02]] as const) {
     const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter(), lfo = c.createOscillator(), lg = c.createGain()
@@ -82,6 +97,7 @@ export function startAmbient() {
 export function stopAmbient() {
   running = false
   clearTimeout(timer)
+  if (music) { const el = music; music = null; setTimeout(() => el.pause(), 1500) }
   if (ctx && master) {
     const m = master, c = ctx
     m.gain.cancelScheduledValues(c.currentTime)
