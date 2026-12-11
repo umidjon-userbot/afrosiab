@@ -17,16 +17,24 @@ export function InscriptionSheet() {
   const primary = (lang === 'zhuz' ? 'zh' : lang) as 'uz' | 'ru' | 'en' | 'zh'
   const second = lang === 'zhuz' ? ('uz' as const) : null
 
+  // with Uzbek on, each passage is read aloud by the audio guide's voice; other languages advance on a timer
+  const withAudio = primary === 'uz'
   useEffect(() => {
     if (!auto) return
-    const g = INSCRIPTION[active]
-    const ms = active < 0 ? 600 : Math.max(3500, (g?.[primary].length ?? 60) * 65)
-    const tm = setTimeout(() => {
-      if (active >= INSCRIPTION.length - 1) { setAuto(false); return }
-      setActive(a => a + 1)
-    }, ms)
+    if (active < 0) { const tm = setTimeout(() => setActive(0), 500); return () => clearTimeout(tm) }
+    const next = () => { if (active >= INSCRIPTION.length - 1) setAuto(false); else setActive(a => a + 1) }
+    if (withAudio) {
+      const a = new Audio(`./audio/insc-${active + 1}-uz.mp3`)
+      let done = false
+      const go = () => { if (!done) { done = true; setTimeout(next, 700) } }
+      a.onended = go
+      a.onerror = () => setTimeout(go, Math.max(3500, INSCRIPTION[active].uz.length * 65))
+      a.play().catch(() => setTimeout(go, Math.max(3500, INSCRIPTION[active].uz.length * 65)))
+      return () => { done = true; a.pause() }
+    }
+    const tm = setTimeout(next, Math.max(3500, INSCRIPTION[active][primary].length * 65))
     return () => clearTimeout(tm)
-  }, [auto, active, primary])
+  }, [auto, active, primary, withAudio])
 
   const lit = (n: number) => active >= 0 && n >= INSCRIPTION[active].lines[0] && n <= INSCRIPTION[active].lines[1]
   const read = (n: number) => active >= 0 && n < INSCRIPTION[active].lines[0]
@@ -51,7 +59,7 @@ export function InscriptionSheet() {
           </div>
           <p className="text-[13px] text-sand-400"><T k="inScheme" /></p>
           <div className="flex gap-2">
-            <button className="btn flex-1 px-4 py-2" onClick={() => { setActive(-1); setAuto(true) }}>▶ <T k="inPlay" inline /></button>
+            <button className="btn flex-1 px-4 py-2" onClick={() => { setActive(-1); setAuto(true) }}>{withAudio ? '🎧' : '▶'} <T k="inPlay" inline /></button>
             {auto && <button className="btn px-4" onClick={() => setAuto(false)}>❚❚</button>}
           </div>
           {photo && (
