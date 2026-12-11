@@ -1,5 +1,6 @@
 import { CompareSheet } from './components/Compare'
 import { SogdianSheet } from './components/Sogdian'
+import { FrameSheet } from './components/Frame'
 import { AnimatePresence, motion } from 'framer-motion'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Hints, Loading, ModeSwitch, MovePad, RoomCard, TopBar } from './components/Chrome'
@@ -12,6 +13,7 @@ import { loadAudioIndex } from './audio/guide'
 import { StoreProvider, useStore } from './store'
 
 const Museum = lazy(() => import('./three/Museum'))
+const PanoViewer = lazy(() => import('./components/Pano'))
 
 function useIsTouch() {
   const [t, setT] = useState(false)
@@ -62,6 +64,8 @@ function Experience() {
         {panel === 'photos' && <PhotoGallery key="photos" />}
         {panel === 'compare' && <CompareSheet key="compare" />}
         {panel === 'sogdian' && <SogdianSheet key="sogdian" />}
+        {panel === 'frame' && <FrameSheet key="frame" />}
+        {panel === 'pano' && <Suspense key="pano" fallback={null}><PanoViewer /></Suspense>}
       </AnimatePresence>
       <AnimatePresence>{viewer && <MuralViewer key="viewer" v={viewer} />}</AnimatePresence>
       <AnimatePresence>{lightbox && <Lightbox key="lightbox" p={lightbox} />}</AnimatePresence>

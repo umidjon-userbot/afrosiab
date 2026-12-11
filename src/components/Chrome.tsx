@@ -169,8 +169,10 @@ export function RoomCard() {
     discovery: [
       { k: 'stepIn' as const, on: () => setRoom('ambassadors'), primary: true },
       { k: 'openTimeline' as const, on: () => setPanel('timeline') },
-      { k: 'originalPhotos' as const, on: () => setPanel('photos') },
+      { k: 'panoOpen' as const, on: () => setPanel('pano') },
       { k: 'sgOpen' as const, on: () => setPanel('sogdian') },
+      { k: 'frOpen' as const, on: () => setPanel('frame') },
+      { k: 'originalPhotos' as const, on: () => setPanel('photos') },
     ],
     ambassadors: [
       { k: 'studyWest' as const, on: () => openViewer({ wall: 'west' }), primary: true },
@@ -227,7 +229,7 @@ export function RoomCard() {
 
 // ───────────────────────── Mode switch & hints ─────────────────────────
 export function ModeSwitch({ compact }: { compact?: boolean }) {
-  const { mode, setMode, wallPhotos, setWallPhotos, setPanel } = useStore()
+  const { mode, setMode, wallPhotos, setWallPhotos, setPanel, lampMode, setLampMode } = useStore()
   const { t, P } = useI18n()
   const photos = usePhotos()
   const hasWallPhoto = photos.some(p => p.wall)
@@ -252,7 +254,12 @@ export function ModeSwitch({ compact }: { compact?: boolean }) {
           <button className="btn flex-1 px-2 text-[13px]" onClick={() => setPanel('photos')}>{t('photographs')} ({photos.length})</button>
         </div>
       )}
-      {!compact && <p className="mt-2 text-[13px] leading-snug text-sand-400">{wallPhotos ? <T k="notePhoto" /> : <T k="noteSchematic" />}</p>}
+      <div className={`flex gap-1 ${compact ? 'mt-1' : 'mt-2'}`}>
+        <button className="btn flex-1 px-2 text-[13px]" aria-pressed={lampMode} onClick={() => setLampMode(!lampMode)} title={t('lampNote')}>{t('lampOn')}{lampMode ? ' ✓' : ''}</button>
+        <button className="btn flex-1 px-2 text-[13px]" onClick={() => setPanel('pano')}>{t('panoOpen')}</button>
+      </div>
+      {lampMode && <p className="mt-2 text-[13px] leading-snug text-sand-400"><T k="lampNote" /></p>}
+      {!compact && !lampMode && <p className="mt-2 text-[13px] leading-snug text-sand-400">{wallPhotos ? <T k="notePhoto" /> : <T k="noteSchematic" />}</p>}
     </div>
   )
 }

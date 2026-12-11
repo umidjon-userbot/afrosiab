@@ -5,7 +5,7 @@ import type { Lang } from './i18n/en'
 
 export type RoyalSide = 'south' | 'north'
 export interface ViewerState { wall: WallId; hotspot?: string }
-export type Panel = null | 'timeline' | 'daily' | 'restoration' | 'photos' | 'help' | 'compare' | 'sogdian'
+export type Panel = null | 'timeline' | 'daily' | 'restoration' | 'photos' | 'help' | 'compare' | 'sogdian' | 'pano' | 'frame'
 
 interface Store {
   room: RoomId; setRoom: (r: RoomId) => void
@@ -14,6 +14,8 @@ interface Store {
   viewer: ViewerState | null; openViewer: (v: ViewerState | null) => void
   panel: Panel; setPanel: (p: Panel) => void
   /** wall shown in the today ↔ restored comparison */
+  /** 7th-century oil-lamp lighting in the 3D hall */
+  lampMode: boolean; setLampMode: (b: boolean) => void
   compareWall: WallId; setCompareWall: (w: WallId) => void
   openCompare: (w: WallId) => void
   entered: boolean; setEntered: (b: boolean) => void
@@ -44,6 +46,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [panel, setPanel] = useState<Panel>(null)
   const [entered, setEntered] = useState(false)
   const [compareWall, setCompareWall] = useState<WallId>('west')
+  const [lampMode, setLampMode] = useState(false)
   const [wallPhotos, setWallPhotosRaw] = useState<boolean>(() => { try { return localStorage.getItem('afr-photos') !== '0' } catch { return true } })
   const setWallPhotos = (b: boolean) => { setWallPhotosRaw(b); try { localStorage.setItem('afr-photos', b ? '1' : '0') } catch { /* ignore */ } }
   const [lightbox, openLightbox] = useState<Photo | null>(null)
@@ -69,12 +72,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setRoom: r => { setRoomRaw(r); setPanel(null); setFocusRaw(null); setTick(t => t + 1) },
     royalSide, setRoyalSide: s => { setRoyalSide(s); setFocusRaw(null); setTick(t => t + 1) },
     mode, setMode, viewer, openViewer, panel, setPanel, entered, setEntered, pad,
-    compareWall, setCompareWall, openCompare: w => { setCompareWall(w); openViewer(null); setPanel('compare') },
+    lampMode, setLampMode, compareWall, setCompareWall, openCompare: w => { setCompareWall(w); openViewer(null); setPanel('compare') },
     wallPhotos, setWallPhotos, lightbox, openLightbox,
     lang, setLang, pinyinOn, setPinyinOn, soundOn, setSoundOn, tour, setTour, tourPaused, setTourPaused,
     focus, setFocus: (id: string | null) => { setFocusRaw(id); if (!id) setTick(t => t + 1) },
     stationTick, resetStation: () => setTick(t => t + 1),
-  }), [room, royalSide, mode, viewer, panel, entered, compareWall, stationTick, wallPhotos, lightbox, lang, pinyinOn, soundOn, tour, tourPaused, focus])
+  }), [room, royalSide, mode, viewer, panel, entered, compareWall, lampMode, stationTick, wallPhotos, lightbox, lang, pinyinOn, soundOn, tour, tourPaused, focus])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

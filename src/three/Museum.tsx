@@ -354,6 +354,7 @@ function Box({ p, s, mat }: { p: [number, number, number]; s: [number, number, n
 }
 
 function Architecture() {
+  const { lampMode } = useStore()
   const wallMat = useMemo(() => new THREE.MeshStandardMaterial({ map: plasterTex(3, 2), bumpMap: plasterTex(3, 2), bumpScale: 0.6, roughness: 1, color: '#b49b7f' }), [])
   const corrMat = useMemo(() => new THREE.MeshStandardMaterial({ map: plasterTex(2, 1), roughness: 1, color: '#8f7963' }), [])
   const floorMat = useMemo(() => new THREE.MeshStandardMaterial({ map: floorTex(6, 6), roughness: 0.85, color: '#8d7a66' }), [])
@@ -369,8 +370,8 @@ function Architecture() {
       <mesh rotation={[-Math.PI / 2, 0, 0]} material={floorMat}><planeGeometry args={[HALF * 2, HALF * 2]} /></mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, HALL_H, 0]} material={ceilMat}><planeGeometry args={[HALF * 2, HALF * 2]} /></mesh>
       {/* oculus */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, HALL_H - 0.01, 0]}><circleGeometry args={[0.9, 48]} /><meshBasicMaterial color="#ffe4b8" toneMapped={false} /></mesh>
-      <LightShaft pos={[0, HALL_H / 2, 0]} h={HALL_H} r0={0.9} r1={2.4} opacity={0.022} />
+      {!lampMode && <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, HALL_H - 0.01, 0]}><circleGeometry args={[0.9, 48]} /><meshBasicMaterial color="#ffe4b8" toneMapped={false} /></mesh>}
+      {!lampMode && <LightShaft pos={[0, HALL_H / 2, 0]} h={HALL_H} r0={0.9} r1={2.4} opacity={0.022} />}
       {/* beams */}
       {[-4.2, -2.2, 2.2, 4.2].map(z => <Box key={z} p={[0, HALL_H - 0.25, z]} s={[HALF * 2, 0.35, 0.3]} mat={woodMat} />)}
       {/* walls */}
@@ -485,7 +486,50 @@ function PhotoFrames() {
   return <group>{list.map((p, i) => <PhotoFrame key={p.id} p={p} {...slots[i]} maxH={1.5} />)}</group>
 }
 
+/** an oil lamp: clay body, flame and a flickering warm light */
+const LAMPS: { p: [number, number, number]; light: boolean }[] = [
+  { p: [-HALF + 1.0, 0.04, -1.4], light: true }, { p: [-HALF + 1.0, 0.04, 1.4], light: true },
+  { p: [-2.6, 0.35, -HALF + 0.35], light: true }, { p: [2.6, 0.35, -HALF + 0.35], light: false },
+  { p: [2.6, 0.35, HALF - 0.35], light: true }, { p: [-2.6, 0.35, HALF - 0.35], light: false },
+  { p: [HALF - 0.6, 0.02, -2.2], light: true }, { p: [HALF - 0.6, 0.02, 2.2], light: false },
+]
+function OilLamps() {
+  const lights = useRef<(THREE.PointLight | null)[]>([])
+  const flames = useRef<(THREE.Mesh | null)[]>([])
+  const clay = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a5530', roughness: 0.9 }), [])
+  const flameMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffb347', toneMapped: false }), [])
+  const glowMat = useMemo(() => new THREE.SpriteMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, map: glowTex() }), [])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    lights.current.forEach((l, i) => { if (l) l.intensity = 13 + 2.4 * Math.sin(t * 9.1 + i * 2.3) + 1.1 * Math.sin(t * 17.3 + i) + 0.8 * Math.sin(t * 3.7 + i * 5) })
+    flames.current.forEach((f, i) => { if (f) { const k = 1 + 0.12 * Math.sin(t * 13 + i * 1.7) + 0.08 * Math.sin(t * 23 + i); f.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k)) } })
+  })
+  let li = 0
+  return (
+    <group>
+      {LAMPS.map((l, i) => (
+        <group key={i} position={l.p}>
+          <mesh material={clay} scale={[1, 0.45, 0.75]}><sphereGeometry args={[0.09, 16, 12]} /></mesh>
+          <mesh ref={el => { flames.current[i] = el }} position={[0.07, 0.07, 0]} material={flameMat}><coneGeometry args={[0.018, 0.075, 10]} /></mesh>
+          <sprite position={[0.07, 0.08, 0]} scale={[0.45, 0.45, 0.45]} material={glowMat} />
+          {l.light && <pointLight ref={el => { lights.current[li++] = el }} position={[0.07, 0.25, 0]} color="#ff9a48" intensity={13} distance={10} decay={1.4} />}
+        </group>
+      ))}
+    </group>
+  )
+}
+let _glow: THREE.Texture | null = null
+function glowTex() {
+  if (_glow) return _glow
+  const c = document.createElement('canvas'); c.width = c.height = 64
+  const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,200,120,.6)'); r.addColorStop(1, 'rgba(255,140,40,0)')
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64)
+  _glow = new THREE.CanvasTexture(c); return _glow
+}
+
 function Lights() {
+  const { lampMode } = useStore()
   const spots = useMemo(() => ([
     { pos: [1.6, 5.6, 0], target: [-HALF, MUR_CY, 0] },
     { pos: [-1.6, 5.6, 0], target: [HALF, MUR_CY, 0] },
@@ -496,6 +540,21 @@ function Lights() {
     l.position.set(s.pos[0], s.pos[1], s.pos[2]); l.target.position.set(s.target[0], s.target[1], s.target[2])
     return l
   }), [])
+  const { scene } = useThree()
+  useEffect(() => {
+    const fog = scene.fog as THREE.Fog | null
+    if (fog) { fog.near = lampMode ? 5 : 9; fog.far = lampMode ? 17 : 26 }
+  }, [lampMode, scene])
+  if (lampMode) return (
+    <>
+      <ambientLight intensity={0.08} color="#ffb070" />
+      <hemisphereLight args={['#5a3a20', '#120a05', 0.1]} />
+      <OilLamps />
+      {/* the corridor keeps a dim warm light so the way in can be found */}
+      <pointLight position={[8, 3.2, 0]} intensity={3} distance={6} color="#ffb070" />
+      <pointLight position={[11.5, 3.2, 0]} intensity={3} distance={6} color="#ffb070" />
+    </>
+  )
   return (
     <>
       <ambientLight intensity={0.22} color="#ffdcb5" />
