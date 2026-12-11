@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getMural, MH, MW } from '../art/murals'
 import { HOTSPOTS, hotspotsFor } from '../data/content'
+import { COMPARE } from '../data/compare'
 import { photoCanvas, photosForHotspot, usePhotos, wallPhoto } from '../data/photos'
 import { PHOTO_SPOTS, photoRectToMural } from '../data/photoSpots'
 import type { Category, Evidence, RenderMode, WallId } from '../data/types'
@@ -51,12 +52,14 @@ export function photoSpots(wall: WallId, pw: number, ph: number): Spot[] {
 }
 
 export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
-  const { openViewer, mode: globalMode, wallPhotos: globalPhotos } = useStore()
+  const { openViewer, mode: globalMode, wallPhotos: globalPhotos, openCompare } = useStore()
   const { t, P, lang } = useI18n()
   const wall = viewer.wall
   const [mode, setMode] = useState<RenderMode>(globalMode)
   const photos = usePhotos()
   const wPhoto = wallPhoto(photos, wall)
+  const cmp = COMPARE[wall]
+  const hasCompare = !!cmp && photos.some(p => p.id === cmp.restored) && photos.some(p => p.id === cmp.today)
   const [photoMode, setPhotoMode] = useState(globalPhotos && !!wPhoto)
   useEffect(() => { if (!wPhoto) setPhotoMode(false); else if (globalPhotos) setPhotoMode(true) }, [wPhoto, globalPhotos])
   const [photoCv, setPhotoCv] = useState<HTMLCanvasElement | null>(null)
@@ -240,6 +243,7 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
                 <button key={m} role="radio" aria-checked={!photoMode && m === mode} aria-pressed={!photoMode && m === mode} className="btn px-3 text-sm" title={P.modes[m].long} onClick={() => { setPhotoMode(false); setMode(m) }}>{P.modes[m].short}</button>
               ))}
               {wPhoto && <button role="radio" aria-checked={photoMode} aria-pressed={photoMode} className="btn px-3 text-sm" onClick={() => setPhotoMode(true)}>{t('photograph')}</button>}
+              {hasCompare && <button className="btn px-3 text-sm" onClick={() => openCompare(wall)}>⇆ {t('cmpOpen')}</button>}
             </div>
             <div className="pointer-events-auto panel flex gap-1 p-1">
               <button className="btn w-11 text-lg" aria-label={t('zoomIn')} onClick={() => zoomAt(1.3, ...centre())}>+</button>

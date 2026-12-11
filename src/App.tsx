@@ -1,3 +1,4 @@
+import { CompareSheet } from './components/Compare'
 import { AnimatePresence, motion } from 'framer-motion'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Hints, Loading, ModeSwitch, MovePad, RoomCard, TopBar } from './components/Chrome'
@@ -58,6 +59,7 @@ function Experience() {
         {panel === 'daily' && <DailyLifePanel key="daily" />}
         {panel === 'restoration' && <RestorationStudio key="rest" />}
         {panel === 'photos' && <PhotoGallery key="photos" />}
+        {panel === 'compare' && <CompareSheet key="compare" />}
       </AnimatePresence>
       <AnimatePresence>{viewer && <MuralViewer key="viewer" v={viewer} />}</AnimatePresence>
       <AnimatePresence>{lightbox && <Lightbox key="lightbox" p={lightbox} />}</AnimatePresence>

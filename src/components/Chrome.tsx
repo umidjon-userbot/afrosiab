@@ -158,7 +158,7 @@ export function TopBar() {
 
 // ───────────────────────── Room card ─────────────────────────
 export function RoomCard() {
-  const { room, setRoom, openViewer, setPanel, royalSide, setRoyalSide, resetStation, tour } = useStore()
+  const { room, setRoom, openViewer, setPanel, royalSide, setRoyalSide, resetStation, tour, openCompare } = useStore()
   const { t } = useI18n()
   const r = ROOMS.find(x => x.id === room)!
   const small = () => window.matchMedia('(max-width: 640px)').matches
@@ -174,17 +174,20 @@ export function RoomCard() {
     ambassadors: [
       { k: 'studyWest' as const, on: () => openViewer({ wall: 'west' }), primary: true },
       { k: 'inscription' as const, on: () => openViewer({ wall: 'west', hotspot: 'w-inscription' }) },
+      { k: 'cmpOpen' as const, on: () => openCompare('west') },
     ],
     royal: [
       { k: (royalSide === 'south' ? 'studySouth' : 'studyNorth') as 'studySouth', on: () => openViewer({ wall: royalSide }), primary: true },
       { k: (royalSide === 'south' ? 'turnNorth' : 'turnSouth') as 'turnNorth', on: () => setRoyalSide(royalSide === 'south' ? 'north' : 'south') },
+      { k: 'cmpOpen' as const, on: () => openCompare(royalSide) },
     ],
     daily: [
       { k: 'browseDetails' as const, on: () => setPanel('daily'), primary: true },
       { k: 'geese' as const, on: () => openViewer({ wall: 'south', hotspot: 's-geese' }) },
     ],
     restoration: [
-      { k: 'openStudio' as const, on: () => setPanel('restoration'), primary: true },
+      { k: 'cmpOpen' as const, on: () => openCompare('west'), primary: true },
+      { k: 'openStudio' as const, on: () => setPanel('restoration') },
       { k: 'eastClose' as const, on: () => openViewer({ wall: 'east' }) },
     ],
   }[room]

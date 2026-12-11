@@ -23,6 +23,10 @@ const CURATED = [
   { file: 'Afrasiab. South wall of the Hall of the Ambassadors. 7th century CE.jpg', wall: 'south', hotspots: ['s-geese', 's-camel'] },
   { file: 'Afrasiab. North wall of the Hall of the Ambassadors. 7th century CE.jpg', wall: 'north', hotspots: ['n-boat', 'n-hunt'] },
   { file: 'Afrasiab East Wall.jpg', wall: 'east', hotspots: ['e-caravan', 'e-turtle'] },
+  // digital restorations by the Northeast Asian History Foundation — used by the "today ↔ restored" slider
+  { file: 'Afrasiab West Wall.jpg', wall: 'west', hotspots: [] },
+  { file: 'Afrasiab South Wall.jpg', wall: 'south', hotspots: [] },
+  { file: 'Afrasiab North Wall.jpg', wall: 'north', hotspots: [] },
   { file: 'Ambassadors from Chaganian (central figure, inscription of the neck), and Chach (modern Tashkent) to king Varkhuman of Samarkand. 648-651 CE, Afrasiyab Museum, Samarkand, Uzbekistan.jpg', hotspots: ['w-inscription', 'w-iranian'] },
   { file: 'Ambassadors from Chaganian (central figure, inscription of the neck), and Chach (modern Tashkent) to king Varkhuman of Samarkand. 648-651 CE, Afrasiyab, Samarkand.jpg', hotspots: ['w-inscription', 'w-iranian'] },
   { file: 'Delegate from Chaganian in the Afrasiab murals 650 CE.jpg', hotspots: ['w-inscription', 'w-roundels'] },
@@ -56,7 +60,7 @@ const CATEGORIES = ['Category:Afrasiab murals', 'Category:Afrasiyab museum paint
 
 const MUST = /afra|afro|varkhuman|ambassador|sogd/i
 const MURAL = /mural|paint|fresco|wall|ambassador|delegate|envoy|emissar|varkhuman|officer|dignitar|procession|boat|hunt|goguryeo|korean|geese/i
-const EXCLUDE = /plate|ceramic|coin|ruins?\b|citadel|boundary|\bview\b|building|ossuar|bowl|vessel|statue|map\b|exterior|entrance|facade|reconstitution|reconstruction/i
+const EXCLUDE = /plate|ceramic|coin|ruins?\b|citadel|boundary|\bview\b|building|ossuar|bowl|vessel|statue|map\b|exterior|entrance|facade|reconstitution|reconstruction|cort[eé]s|moctezuma|veracruz/i
 const OK_LICENSE = /public domain|^pd|cc0|cc[- ]by(-sa)?[- ]\d|cc[- ]by(-sa)?$|attribution/i
 const BAD_LICENSE = /nc|nd|fair use|non-free|copyrighted/i
 

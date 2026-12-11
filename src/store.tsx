@@ -5,7 +5,7 @@ import type { Lang } from './i18n/en'
 
 export type RoyalSide = 'south' | 'north'
 export interface ViewerState { wall: WallId; hotspot?: string }
-export type Panel = null | 'timeline' | 'daily' | 'restoration' | 'photos' | 'help'
+export type Panel = null | 'timeline' | 'daily' | 'restoration' | 'photos' | 'help' | 'compare'
 
 interface Store {
   room: RoomId; setRoom: (r: RoomId) => void
@@ -13,6 +13,9 @@ interface Store {
   mode: RenderMode; setMode: (m: RenderMode) => void
   viewer: ViewerState | null; openViewer: (v: ViewerState | null) => void
   panel: Panel; setPanel: (p: Panel) => void
+  /** wall shown in the today ↔ restored comparison */
+  compareWall: WallId; setCompareWall: (w: WallId) => void
+  openCompare: (w: WallId) => void
   entered: boolean; setEntered: (b: boolean) => void
   /** show the original photograph on walls that have one */
   wallPhotos: boolean; setWallPhotos: (b: boolean) => void
@@ -40,6 +43,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [viewer, openViewer] = useState<ViewerState | null>(null)
   const [panel, setPanel] = useState<Panel>(null)
   const [entered, setEntered] = useState(false)
+  const [compareWall, setCompareWall] = useState<WallId>('west')
   const [wallPhotos, setWallPhotos] = useState(false)
   const [lightbox, openLightbox] = useState<Photo | null>(null)
   const [lang, setLangRaw] = useState<Lang>(() => {
@@ -64,11 +68,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setRoom: r => { setRoomRaw(r); setPanel(null); setFocusRaw(null); setTick(t => t + 1) },
     royalSide, setRoyalSide: s => { setRoyalSide(s); setFocusRaw(null); setTick(t => t + 1) },
     mode, setMode, viewer, openViewer, panel, setPanel, entered, setEntered, pad,
+    compareWall, setCompareWall, openCompare: w => { setCompareWall(w); openViewer(null); setPanel('compare') },
     wallPhotos, setWallPhotos, lightbox, openLightbox,
     lang, setLang, pinyinOn, setPinyinOn, soundOn, setSoundOn, tour, setTour, tourPaused, setTourPaused,
     focus, setFocus: (id: string | null) => { setFocusRaw(id); if (!id) setTick(t => t + 1) },
     stationTick, resetStation: () => setTick(t => t + 1),
-  }), [room, royalSide, mode, viewer, panel, entered, stationTick, wallPhotos, lightbox, lang, pinyinOn, soundOn, tour, tourPaused, focus])
+  }), [room, royalSide, mode, viewer, panel, entered, compareWall, stationTick, wallPhotos, lightbox, lang, pinyinOn, soundOn, tour, tourPaused, focus])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

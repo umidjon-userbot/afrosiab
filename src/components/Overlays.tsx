@@ -134,7 +134,7 @@ function useMuralURL(wall: WallId, mode: RenderMode, lang: string) {
 }
 
 export function RestorationStudio() {
-  const { setPanel, openViewer } = useStore()
+  const { setPanel, openViewer, openCompare } = useStore()
   const { t, P, lang } = useI18n()
   const [wall, setWall] = useState<WallId>('east')
   const [left, setLeft] = useState<RenderMode>('surviving')
@@ -162,6 +162,7 @@ export function RestorationStudio() {
   return (
     <Sheet title={<T k="restTitle" />} kicker={<T k="restKicker" inline />} onClose={() => setPanel(null)} wide>
       <div className="space-y-4 p-5">
+        <button className="btn w-full justify-center px-4 py-3 text-[16px]" onClick={() => openCompare(wall === 'east' ? 'west' : wall)}>⇆ <T k="cmpOpen" inline /> — <T k="cmpKicker" inline /></button>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex flex-wrap gap-1">
             {(['west', 'south', 'north', 'east'] as WallId[]).map(w => <button key={w} className="btn px-3" aria-pressed={w === wall} onClick={() => setWall(w)}>{P.walls[w].name}</button>)}

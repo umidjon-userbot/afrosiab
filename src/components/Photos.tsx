@@ -1,18 +1,21 @@
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { HOTSPOTS } from '../data/content'
+import { COMPARE } from '../data/compare'
 import { usePhotos, type Photo } from '../data/photos'
 import { T, Tx, useI18n } from '../i18n'
 import { useStore } from '../store'
 import { Sheet } from './Overlays'
 import { CloseButton } from './ui'
 
+const RESTORED = new Set(Object.values(COMPARE).map(c => c!.restored))
+
 export function Credit({ p, short }: { p: Photo; short?: boolean }) {
   const { t } = useI18n()
   const a = 'underline decoration-bronze-400/50 underline-offset-2 hover:text-sand-200'
   return (
     <p className="text-[13px] leading-snug text-sand-400">
-      {t('photoBy')}: {p.author}{' · '}
+      {RESTORED.has(p.id) && <>{t('cmpRestored')}{' · '}</>}{t('photoBy')}: {p.author.replace(/^photographer:\s*/i, '')}{' · '}
       {p.licenseUrl ? <a className={a} href={p.licenseUrl} target="_blank" rel="noreferrer">{p.license}</a> : p.license}
       {!short && <>{' · '}<a className={a} href={p.page} target="_blank" rel="noreferrer">Wikimedia Commons</a></>}
     </p>
