@@ -7,6 +7,8 @@ import { WALL_PHOTO_ID } from './photoSpots'
 export interface Photo {
   id: string
   src: string
+  /** small version (≤640 px) for lists, grids and the corridor frames */
+  thumb?: string
   width: number
   height: number
   title: string

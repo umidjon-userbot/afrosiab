@@ -10,6 +10,7 @@
 import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
+import sharp from 'sharp'
 
 const API = 'https://commons.wikimedia.org/w/api.php'
 const UA = 'AfrosiabMemoryMuseum/1.0 (https://github.com/umidjon-userbot/afrosiab; static site build)'
@@ -92,7 +93,7 @@ const nice = t => t.replace(/^File:/, '').replace(/\.[a-z]+$/i, '').replace(/_/g
 
 async function main() {
   await rm(OUT, { recursive: true, force: true })
-  await mkdir(OUT, { recursive: true })
+  await mkdir(path.join(OUT, 'thumb'), { recursive: true })
   const titles = new Map() // title -> curated entry or null
   for (const c of CURATED) titles.set('File:' + c.file, c)
 
@@ -153,13 +154,20 @@ async function main() {
       const r = await get(src)
       if (!r.ok) { console.warn('  download failed', r.status, p.title); continue }
       const buf = Buffer.from(await r.arrayBuffer())
-      if (buf.length > 15e6) { console.warn('  too large', p.title); continue }
-      const ext = /png/.test(p.ii.mime) ? 'png' : 'jpg'
-      await writeFile(path.join(OUT, `${id}.${ext}`), buf)
-      const w = src === p.ii.url ? p.ii.width : p.ii.thumbwidth
-      const h = src === p.ii.url ? p.ii.height : p.ii.thumbheight
+      if (buf.length > 40e6) { console.warn('  too large', p.title); continue }
+      // re-encode: a web-sized image (≤2560 px, ~80 quality) and a small thumbnail for lists and grids,
+      // so phones don't have to decode dozens of multi-megabyte originals
+      const base = sharp(buf, { failOn: 'none' }).rotate()
+      const main = await base.clone().resize({ width: THUMB_W, height: THUMB_W, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 80, mozjpeg: true }).toBuffer({ resolveWithObject: true })
+      const thumb = await base.clone().resize({ width: 640, height: 640, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 74, mozjpeg: true }).toBuffer()
+      const ext = 'jpg'
+      await writeFile(path.join(OUT, `${id}.${ext}`), main.data)
+      await writeFile(path.join(OUT, 'thumb', `${id}.jpg`), thumb)
+      const w = main.info.width, h = main.info.height
       manifest.push({
-        id, src: `photos/${id}.${ext}`, width: w, height: h,
+        id, src: `photos/${id}.${ext}`, thumb: `photos/thumb/${id}.jpg`, width: w, height: h,
         title: strip(m.ObjectName?.value) || nice(p.title),
         description: p.desc.slice(0, 600),
         author: strip(m.Artist?.value) || 'Unknown photographer',

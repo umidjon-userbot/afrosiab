@@ -33,7 +33,7 @@ export function PhotoStrip({ photos, label }: { photos: Photo[]; label?: string 
         {photos.map(p => (
           <li key={p.id} className="shrink-0">
             <button onClick={() => openLightbox(p)} className="group block overflow-hidden rounded-sm border border-bronze-400/30 hover:border-bronze-400" title={p.title}>
-              <img src={p.src} alt={p.title} loading="lazy" className="h-28 w-auto max-w-[220px] object-cover transition duration-500 group-hover:scale-105" />
+              <img src={p.thumb ?? p.src} alt={p.title} loading="lazy" decoding="async" className="h-28 w-auto max-w-[220px] object-cover transition duration-500 group-hover:scale-105" />
             </button>
           </li>
         ))}
@@ -122,7 +122,7 @@ export function PhotoGallery() {
             {photos.map(p => (
               <li key={p.id} className="mb-3 break-inside-avoid">
                 <button onClick={() => openLightbox(p)} className="group block w-full overflow-hidden rounded-sm border border-bronze-400/25 bg-clay-900 text-left hover:border-bronze-400/70">
-                  <img src={p.src} alt={p.title} loading="lazy" className="w-full transition duration-500 group-hover:scale-[1.03]" />
+                  <img src={p.thumb ?? p.src} alt={p.title} loading="lazy" decoding="async" className="w-full transition duration-500 group-hover:scale-[1.03]" />
                   <div className="space-y-1 p-3">
                     <div className="font-display text-lg font-semibold leading-tight text-sand-200">{p.title}</div>
                     <Credit p={p} short />

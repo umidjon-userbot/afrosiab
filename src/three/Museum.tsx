@@ -449,9 +449,9 @@ function PhotoFrame({ p, pos, rot, maxW, maxH }: { p: Photo; pos: [number, numbe
   const [tex, setTex] = useState<THREE.Texture | null>(null)
   useEffect(() => {
     let alive = true, t: THREE.Texture | null = null
-    new THREE.TextureLoader().loadAsync(p.src).then(x => { if (!alive) return x.dispose(); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; t = x; setTex(x) }).catch(() => {})
+    new THREE.TextureLoader().loadAsync(p.thumb ?? p.src).then(x => { if (!alive) return x.dispose(); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; t = x; setTex(x) }).catch(() => {})
     return () => { alive = false; t?.dispose() }
-  }, [p.src])
+  }, [p.src, p.thumb])
   const label = useMemo(() => labelTex(p), [p])
   const ar = p.width / p.height
   const w = Math.min(maxW, maxH * ar), h = w / ar
