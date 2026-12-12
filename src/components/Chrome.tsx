@@ -4,6 +4,7 @@ import { getMural } from '../art/murals'
 import { ROOMS } from '../data/content'
 import type { RenderMode, WallId } from '../data/types'
 import { usePhotos } from '../data/photos'
+import { WALL_PHOTO_ID } from '../data/photoSpots'
 import { LANGS, T, Tx, useI18n } from '../i18n'
 import { useStore } from '../store'
 import { ListenButton } from './Guide'
@@ -31,9 +32,17 @@ export function Loading({ onReady }: { onReady: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const done = p >= 1
+  // the real west wall photograph behind the title; the schematic drawing shows until it has loaded (or if there are no photos)
+  const photos = usePhotos()
+  const wallPhoto = photos?.find(x => x.id === WALL_PHOTO_ID.west) ?? photos?.find(x => x.wall === 'west') ?? null
+  const [photoReady, setPhotoReady] = useState(false)
   return (
     <motion.div className="grain fixed inset-0 z-50 overflow-hidden bg-clay-950" exit={{ opacity: 0, transition: { duration: 1.2 } }}>
-      {bg && <motion.img src={bg} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-0 blur-[2px]"
+      {wallPhoto && <motion.img src={wallPhoto.src} alt="" aria-hidden onLoad={() => setPhotoReady(true)}
+        className="absolute inset-0 h-full w-full object-cover"
+        initial={{ opacity: 0, scale: 1.18, x: '5%' }} animate={{ opacity: photoReady ? 0.42 : 0, scale: 1.08, x: '-5%' }}
+        transition={{ opacity: { duration: 2 }, default: { duration: 30, ease: 'linear' } }} />}
+      {bg && !photoReady && <motion.img src={bg} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-0 blur-[2px]"
         initial={{ opacity: 0, scale: 1.25, x: '6%' }} animate={{ opacity: 0.28, scale: 1.12, x: '-6%' }} transition={{ duration: 24, ease: 'linear' }} />}
       <div className="vignette absolute inset-0" />
       <div className="absolute right-4 top-4 z-10"><LanguageMenu /></div>
@@ -60,6 +69,11 @@ export function Loading({ onReady }: { onReady: () => void }) {
           )}
         </AnimatePresence>
         <p className="mt-10 max-w-[680px] px-2 text-[13px] leading-relaxed text-sand-400"><T k="disclaimer" /></p>
+        {wallPhoto && photoReady && (
+          <a className="mt-3 max-w-[680px] px-2 text-[12px] text-sand-400/80 underline-offset-2 hover:underline" href={wallPhoto.page} target="_blank" rel="noreferrer">
+            {wallPhoto.title} · {wallPhoto.author} · {wallPhoto.license}
+          </a>
+        )}
       </div>
     </motion.div>
   )
