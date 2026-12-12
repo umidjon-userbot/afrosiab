@@ -80,7 +80,7 @@ function block(x: CanvasRenderingContext2D, text: string, cx: number, y: number,
   for (const l of ls) {
     if (zh && py) {
       const f = x.font
-      x.save(); x.font = `400 ${Math.round(size * 0.42)}px "Alegreya Sans", system-ui, sans-serif`; x.globalAlpha = 0.8
+      x.save(); x.font = `400 ${Math.round(size * 0.42)}px "Pinyin", "Alegreya Sans", system-ui, sans-serif`; x.globalAlpha = 0.8
       x.fillText(py(l), cx, y - size * 0.92)
       x.restore(); x.font = f
       y += size * 0.45

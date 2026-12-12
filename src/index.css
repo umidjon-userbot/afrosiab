@@ -50,9 +50,11 @@ body {
 .btn[aria-pressed=true] { background: rgba(192,138,74,.28); border-color: #c08a4a; color: #fff6e6; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-/* Chinese with pinyin (ruby) and the bilingual 中文 + O‘zbekcha mode */
+/* Chinese with pinyin (ruby) and the bilingual 中文 + O‘zbekcha mode.
+   Pinyin uses a subset of LXGW WenKai (OFL): its "a" is the single-storey ɑ that Chinese textbooks use */
+@font-face { font-family: "Pinyin"; src: url("./assets/pinyin.woff2") format("woff2"); font-display: swap; }
 ruby { ruby-position: over; }
-rt { font-family: "Alegreya Sans", system-ui, sans-serif; font-size: .5em; letter-spacing: .01em; color: #c9ad7f; font-weight: 400; }
+rt { font-family: "Pinyin", "Alegreya Sans", system-ui, sans-serif; font-size: .5em; letter-spacing: .01em; color: #c9ad7f; font-weight: 400; }
 .zh-ruby { line-height: 2.15; }
 .bi { display: block; }
 .bi-second { color: #b9a787; font-size: .82em; line-height: 1.45; margin-top: .15em; font-family: var(--font-body); font-weight: 400; letter-spacing: 0; }
