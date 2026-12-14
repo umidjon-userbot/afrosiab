@@ -8,6 +8,7 @@ export const uz: Pack = {
     ready: 'Zal tayyor',
     preparing: 'Devorlar tayyorlanmoqda',
     enter: 'Muzeyga kirish',
+    channelLink: 'Xitoy tilini Doggy bilan o‘rganing — Telegram kanal @xiaogou_hsk',
     disclaimer: 'Bu virtual zaldagi sxematik rasmlar nashr etilgan arxeologik tavsiflar asosida chizilgan badiiy tasvirlardir. Haqiqiy fotosuratlar Wikimedia Commons’dan, mualliflari ko‘rsatilgan holda olingan. Asl rasmlar Samarqanddagi Afrosiyob muzeyida saqlanadi.',
     brandSub: 'Xotira muzeyi',
     timeline: 'Xronologiya',

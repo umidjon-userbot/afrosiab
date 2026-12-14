@@ -11,6 +11,7 @@ export const UI = {
   ready: 'The hall is ready',
   preparing: 'Preparing the walls',
   enter: 'Enter the museum',
+  channelLink: 'Learn Chinese with Doggy — Telegram channel @xiaogou_hsk',
   disclaimer: 'The schematic paintings in this virtual hall are artistic renderings based on published archaeological descriptions. Real photographs, where shown, come from Wikimedia Commons with their credits. The originals are preserved in the Afrasiab Museum, Samarkand.',
   brandSub: 'Memory Museum',
   timeline: 'Timeline',

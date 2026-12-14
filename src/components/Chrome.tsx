@@ -69,6 +69,9 @@ export function Loading({ onReady }: { onReady: () => void }) {
           )}
         </AnimatePresence>
         <p className="mt-10 max-w-[680px] px-2 text-[13px] leading-relaxed text-sand-400"><T k="disclaimer" /></p>
+        <a className="mt-3 px-2 text-[13px] text-bronze-400 underline-offset-2 hover:underline" href="https://t.me/xiaogou_hsk" target="_blank" rel="noreferrer">
+          <T k="channelLink" />
+        </a>
         {wallPhoto && photoReady && (
           <a className="mt-3 max-w-[680px] px-2 text-[12px] text-sand-400/80 underline-offset-2 hover:underline" href={wallPhoto.page} target="_blank" rel="noreferrer">
             {wallPhoto.title} · {wallPhoto.author} · {wallPhoto.license}

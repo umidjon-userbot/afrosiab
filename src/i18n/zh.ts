@@ -8,6 +8,7 @@ export const zh: Pack = {
     ready: '大厅已准备好',
     preparing: '正在准备墙壁',
     enter: '进入博物馆',
+    channelLink: '和 Doggy 一起学中文 — Telegram 频道 @xiaogou_hsk',
     disclaimer: '这座虚拟大厅中的示意壁画是根据已出版的考古描述绘制的艺术图像。所展示的真实照片来自维基共享资源，并注明作者。原作保存在撒马尔罕的阿弗拉西阿卜博物馆。',
     brandSub: '记忆博物馆',
     timeline: '年表',
