@@ -11,7 +11,7 @@ import { CaptionThumbFor } from './Guide'
 const SITE = './'
 const L = {
   uz: { title: 'Afrosiyob audiogidi', hint: 'Xaritadagi raqamni tering va ▶ ni bosing', play: 'Tinglash', none: 'Bunday raqam yo‘q', room: 'Xona tanishtiruvi', museum: '3D muzeyga o‘tish', lang: 'Til' },
-  zh: { title: '阿弗拉西阿卜语音导览', hint: '输入地图上的编号，然后按 ▶', play: '收听', none: '没有这个编号', room: '展厅介绍', museum: '进入 3D 博物馆', lang: '语言' },
+  zh: { title: '阿夫拉西阿卜语音导览', hint: '输入地图上的编号，然后按 ▶', play: '收听', none: '没有这个编号', room: '展厅介绍', museum: '进入 3D 博物馆', lang: '语言' },
 }
 
 /** A phone version of the museum audio handset: type the number printed on the map, press play. Opened with #gid or #gid/12. */

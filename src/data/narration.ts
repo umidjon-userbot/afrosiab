@@ -5,7 +5,7 @@
 export const NARRATION: Record<string, { uz: string; zh: string }> = {
   'room-discovery': {
     uz: "Afrosiyob — qadimgi Samarqandning tepaligi. 1965-yilda bu yerdan yo'l o'tkazilayotganda, devorlarida rasmlar saqlangan xona topildi. Keyinchalik uni «Elchilar zali» deb atashdi. Rasmlar yettinchi asr o'rtalarida, Samarqand podshosi Varxuman davrida chizilgan. Eshikdan o'ting: sizni to'rt devor va to'rt dunyo kutmoqda.",
-    zh: '阿弗拉西阿卜是撒马尔罕古城的遗址。1965年修路时，人们发现了一个满是壁画的房间，后来称为“使节大厅”。壁画绘于七世纪中叶国王拂呼缦时期。请穿过大门：四面墙，四个世界，正在等着你。',
+    zh: '阿夫拉西阿卜是撒马尔罕古城的遗址。1965年修路时，人们发现了一个满是壁画的房间，后来称为“使节大厅”。壁画绘于七世纪中叶国王拂呼缦时期。请穿过大门：四面墙，四个世界，正在等着你。',
   },
   'room-ambassadors': {
     uz: "Bu g'arbiy devor — zalning asosiy devori. Xitoy, Koreya, tog'li o'lkalar, Chag'oniyon va Choch elchilari turk sarkardalari hamrohligida markazga qarab yurishadi. Ammo o'sha markaz saqlanmagan: u yerda kim tasvirlangani hamon bahsli.",
