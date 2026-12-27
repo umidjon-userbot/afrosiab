@@ -1,3 +1,4 @@
+import {media} from '../media'
 // Generative ambient sound for the hall, made entirely with the Web Audio API (no audio files):
 // a soft drone on D and A, slowly shifting wind, and occasional plucked notes in a D-based mode
 // reminiscent of Central Asian lute music. Ducks under the audio guide.
@@ -44,7 +45,7 @@ export function startAmbient() {
   verb.connect(wet); wet.connect(master); master.connect(c.destination)
 
   // the background music bed (a loop cut from the museum's own film); the generative sound below is the fallback
-  const el = new Audio('./audio/bgm.mp3')
+  const el = new Audio(media('./audio/bgm.mp3'))
   el.loop = true
   music = el
   try {
@@ -109,4 +110,20 @@ export function stopAmbient() {
 export function duckAmbient(on: boolean) {
   if (!ctx || !master || !running) return
   master.gain.setTargetAtTime(on ? 0.15 : 0.5, ctx.currentTime, 0.5)
+}
+
+// Short filtered impacts, with a quieter reflection from the opposite wall.
+let lastStep=0
+let sole:AudioBuffer|undefined
+export function stepSound(){
+ const c=ctx
+ if(!running||!master||!c||c.currentTime-lastStep<.41)return
+ lastStep=c.currentTime
+ sole??=noiseBuffer(c)
+ for(const delay of [0,.095]){
+  const t=lastStep+delay,b=c.createBufferSource(),filter=c.createBiquadFilter(),g=c.createGain()
+  b.buffer=sole;filter.frequency.value=delay?290:540
+  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(delay?.055:.29,t+.011);g.gain.exponentialRampToValueAtTime(.001,t+.19)
+  b.connect(filter);filter.connect(g);g.connect(master);b.start(t,Math.random()*3,.21)
+ }
 }
