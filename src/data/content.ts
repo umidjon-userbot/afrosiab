@@ -30,7 +30,7 @@ export const WALLS: Record<WallId, WallInfo> = {
     summary:
       'A ceremonial procession usually read as part of the Iranian New Year (Nowruz) rites. A white elephant leads it, followed by mounted ladies, a camel carrying two men with sacrificial maces, a riderless horse and four geese led by men wearing the padām mask of Zoroastrian priests, and a larger-than-life rider — generally identified as King Varkhuman.',
     preservation:
-      'Partly preserved. The upper parts of the riders are largely lost. The schematic rendering simplifies the order of the groups and does not draw the white elephant; switch on the photograph to see it.',
+      'Partly preserved. The upper parts of the riders are largely lost.',
     sources: [SRC.iranica, SRC.smithsonian],
   },
   north: {
@@ -323,7 +323,7 @@ export const ROOMS: RoomInfo[] = [
   {
     id: 'restoration', num: '05', title: 'The Restoration', kicker: 'Evidence and reconstruction',
     intro:
-      'What survives, what was recorded, and what is imagined are three different things. Compare them side by side — starting with the east wall, where almost everything is lost.',
+      'Compare photographs of the walls with the digital restorations by NAHF.',
   },
 ]
 

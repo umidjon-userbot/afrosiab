@@ -1,3 +1,4 @@
+import {media} from '../media'
 import { useEffect, useState } from 'react'
 import { MH, MW } from '../art/murals'
 import type { WallId } from './types'
@@ -27,9 +28,9 @@ let loaded: Photo[] | null = null
 
 export function loadPhotos(): Promise<Photo[]> {
   if (!pending) {
-    pending = fetch('./photos/manifest.json', { cache: 'no-cache' })
+    pending = fetch(media('./photos/manifest.json'), { cache: 'no-cache' })
       .then(r => (r.ok ? r.json() : { photos: [] }))
-      .then(d => (Array.isArray(d?.photos) ? (d.photos as Photo[]) : []))
+      .then(d => (Array.isArray(d?.photos) ? (d.photos as Photo[]).map(p=>({...p,src:media(p.src),thumb:p.thumb?media(p.thumb):undefined})) : []))
       .catch(() => [])
       .then(p => (loaded = p))
   }
@@ -43,7 +44,7 @@ export function usePhotos() {
 }
 
 export const photosForHotspot = (all: Photo[], id: string) => all.filter(p => p.hotspots.includes(id))
-export const wallPhoto = (all: Photo[], wall: WallId) => all.find(p => p.id === WALL_PHOTO_ID[wall]) ?? all.find(p => p.wall === wall) ?? null
+export const wallPhoto = (all: Photo[], wall: WallId) => all.find(p => p.id === WALL_PHOTO_ID[wall]) ?? null
 
 const imgCache = new Map<string, Promise<HTMLImageElement>>()
 export function loadImage(src: string) {
