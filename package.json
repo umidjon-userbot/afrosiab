@@ -4,11 +4,12 @@
   "description": "",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p . && vite build",
+    "build": "tsc -p . && vite build && node scripts/offline.mjs",
     "build:single": "vite build --mode single",
     "typecheck": "tsc -p .",
     "preview": "vite preview",
-    "photos": "node scripts/fetch-photos.mjs"
+    "photos": "node scripts/fetch-photos.mjs",
+    "build:portable": "npm run build:single && node scripts/portable.mjs"
   },
   "keywords": [],
   "author": "",

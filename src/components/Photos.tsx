@@ -107,7 +107,7 @@ export function Lightbox({ p }: { p: Photo }) {
 export function PhotoGallery() {
   const { setPanel, openLightbox } = useStore()
   const { t } = useI18n()
-  const photos = usePhotos()
+  const photos = usePhotos().filter(p=>!/^afrasiab-(west|south|north|east)-wall$/.test(p.id))
   return (
     <Sheet title={<T k="galleryTitle" />} kicker={<T k="originalPhotos" inline />} onClose={() => setPanel(null)} wide>
       {photos.length === 0 ? (

@@ -1,0 +1,323 @@
+.quick-action {
+  color: #f4c884;
+  border-bottom: 1px solid #ab7d48;
+  min-height: 36px;
+  margin-top: 4px;
+}
+.stick {
+  border-radius: 50%;
+  width: 84px;
+  height: 84px;
+  border: 1px solid #dfb37288;
+  display: grid;
+  place-items: center;
+  background: #180e065c;
+  touch-action: none;
+  user-select: none;
+}
+.stick span {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #eac788;
+  background: #966338ba;
+  box-shadow: 0 3px 12px #12090088;
+}
+.jr-dock,
+.jr-era {
+  position: fixed;
+  z-index: 21;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  background: #19130ef2;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 7px 40px #0005;
+  border: 1px solid #87644290;
+  border-radius: 10px;
+}
+.jr-era {
+  top: 78px;
+  bottom: auto;
+  left: 20px;
+  right: auto;
+  padding: 10px 15px;
+  font-size: 14px;
+  color: #f9d18e;
+}
+.jr-dock button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  font-size: 14px;
+  min-width: 78px;
+  min-height: 66px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.jr-dock svg {
+  width: 22px;
+  stroke: #ebbd83;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.jr-dock button:hover,
+.journey button:hover {
+  background: #a178442f;
+}
+.journey {
+  margin: auto;
+  width: min(600px, 96vw);
+  max-height: 88dvh;
+  border: 1px solid #966c42;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #312317, #17120e 55%);
+  color: #f4e5cf;
+  overscroll-behavior: contain;
+  box-shadow: 0 20px 90px #0009;
+}
+.journey::backdrop {
+  background: #100d0ac9;
+  backdrop-filter: blur(5px);
+}
+.journey > div {
+  padding: 0 clamp(14px, 4vw, 28px) 26px;
+}
+.journey header,
+.word,
+.journey form,
+.jr-row,
+.era-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0;
+}
+.journey header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #261c14;
+  padding: 14px 0;
+  justify-content: space-between;
+  margin-top: 0;
+  border-bottom: 1px solid #826344;
+}
+.journey h2,
+.journey h3,
+.era-tile span {
+  font: 600 30px/1.1 var(--font-display);
+}
+.journey h3,
+.era-tile span {
+  font-size: 24px;
+  margin: 8px 0;
+}
+.journey button,
+.journey input {
+  border: 1px solid #84644599;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 7px 12px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.journey input {
+  flex: 1;
+  background: #0c0907;
+  cursor: text;
+}
+.journey button[aria-pressed='true'],
+.journey button.chosen {
+  background-color: #84552966;
+  border-color: #e0b775;
+  color: #ffe1a6;
+}
+.journey p {
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.journey small,
+.journey summary {
+  color: #e5bf89;
+  font-size: 14px;
+}
+.journey article {
+  border-top: 1px solid #ab876151;
+  padding-top: 14px;
+}
+.jr-row {
+  flex-wrap: wrap;
+}
+.era-tile {
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  background: linear-gradient(115deg, #35565970, transparent);
+}
+.route {
+  width: 100%;
+  background: #162d33;
+  border-radius: 8px;
+}
+.route g {
+  cursor: pointer;
+  fill: #fff6dc;
+  font-size: 14px;
+}
+.trail {
+  stroke-dasharray: 7 4;
+  stroke-width: 2;
+  animation: route 1s linear infinite;
+}
+@keyframes route {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+.word div {
+  flex: 1;
+}
+.word b {
+  color: #e9c58a;
+  font-size: 20px;
+}
+.journey progress {
+  width: 100%;
+  accent-color: #e7b973;
+}
+.puzzle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  aspect-ratio: 3;
+}
+.puzzle button {
+  background-size: 200% 200%;
+  border-radius: 0;
+}
+.puzzle button[aria-pressed='true'] {
+  outline: 3px solid #fdd589;
+  z-index: 1;
+}
+@media (max-width: 1023px) {
+  .jr-dock {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .jr-dock button {
+    min-width: 0;
+    flex: 1;
+    font-size: clamp(11px, 3.3vw, 14px);
+    min-height: 62px;
+  }
+  .jr-era {
+    top: 120px;
+    left: 12px;
+    max-width: 52vw;
+    padding: 6px;
+    font-size: 12px;
+  }
+  .mural-tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+  .mural-tools > div {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .mural-tools button {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 639px) {
+  main > div > header nav button[aria-pressed='true'] span + span {
+    display: inline;
+    font-size: 13px;
+  }
+  main section.panel {
+    padding: 10px 14px;
+    max-height: 48dvh;
+  }
+  main section.panel h2 {
+    font-size: 23px;
+  }
+  .quick-action {
+    min-height: 32px;
+    font-size: 15px;
+  }
+}
+@media (max-height: 520px) {
+  main section.panel {
+    max-height: 31dvh;
+    padding: 6px;
+  }
+  .stick {
+    position: fixed;
+    right: 15px;
+    bottom: 80px;
+  }
+  .jr-dock button {
+    min-height: 48px;
+  }
+}
+.jr-focus {
+  position: fixed;
+  z-index: 22;
+  right: 12px;
+  top: 182px;
+  border: 1px solid #cf9d62;
+  background: #22190e;
+  padding: 10px;
+}
+.floorplan {
+  width: 100%;
+  height: 130px;
+}
+.floorplan g {
+  cursor: pointer;
+}
+.era-fade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 19;
+  background: #160c04;
+  animation: fade-era 1.2s ease-out;
+  opacity: 0;
+}
+@keyframes fade-era {
+  from {
+    opacity: 0.88;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (max-height: 680px) {
+  .grain > div.overflow-y-auto {
+    justify-content: safe center;
+    padding-top: 66px;
+    padding-bottom: 20px;
+  }
+}
+@media (max-width: 359px) {
+  main header[class*='fixed'] > div:first-child {
+    display: none;
+  }
+  .jr-era {
+    max-width: 44vw;
+  }
+}
+
+@media (max-width: 639px) {
+  .mural-tools {flex-wrap:wrap; gap:4px; padding:4px}
+  .mural-tools > div {width:100%; justify-content:center; padding:2px}
+  .mural-tools button {font-size:13px; padding-inline:7px}
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { EVIDENCE_LABEL } from '../data/content'
 import type { Evidence, RenderMode } from '../data/types'
-import { getMural, MH, MW } from '../art/murals'
+import { MH, MW } from '../art/murals'
 import { Tx, useI18n } from '../i18n'
 import type { WallId } from '../data/types'
 
@@ -26,7 +26,7 @@ export function CloseButton({ onClick, label }: { onClick: () => void; label?: s
   )
 }
 
-/** Magnified crop of a mural-normalised rectangle, from a schematic mural or any mural-shaped canvas */
+/** Magnified crop of a mural-normalised rectangle, from a museum photograph */
 export function Crop({ rect, wall, mode, src, className, label }: {
   rect: { x: number; y: number; w: number; h: number }
   wall?: WallId; mode?: RenderMode; src?: HTMLCanvasElement | null
@@ -36,7 +36,7 @@ export function Crop({ rect, wall, mode, src, className, label }: {
   const { lang } = useI18n()
   useEffect(() => {
     const cv = ref.current; if (!cv) return
-    const source = src ?? (wall && mode ? getMural(wall, mode, { scale: 1.5, lang }) : null)
+    const source = src
     if (!source) return
     const sc = source.width / MW
     const pad = 0.15

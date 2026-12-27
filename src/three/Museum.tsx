@@ -1,14 +1,15 @@
+import {Period} from './Period'
+import {stepSound} from '../audio/ambient'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { getMural, MH, MW, renderRelief } from '../art/murals'
+import { MH, MW } from '../art/murals'
 import { photoCanvas, usePhotos, wallPhoto, type Photo } from '../data/photos'
 import { PHOTO_SPOTS, photoRectToMural } from '../data/photoSpots'
 import { primaryPack, secondaryPack } from '../i18n/packs'
-import type { Lang } from '../i18n/en'
 import { pinyin } from 'pinyin-pro'
 import { HOTSPOTS } from '../data/content'
-import type { RenderMode, RoomId, WallId } from '../data/types'
+import type { RoomId, WallId } from '../data/types'
 import { useStore, type RoyalSide } from '../store'
 import { drawPlan, dustSprite, floorTex, panelTex, plasterTex } from './textures'
 
@@ -108,7 +109,7 @@ function CameraRig() {
       if (h) {
         const wp = wallPhotos ? wallPhoto(photos, h.wall) : null
         const pm = wp ? photoMarks(h.wall, wp).find(m => m.link === focus) : null
-        s = focusStation(h.wall, pm ?? h)
+        if(pm)s = focusStation(h.wall, pm)
       }
     }
     const p1 = new THREE.Vector3(...s.pos)
@@ -179,7 +180,7 @@ function CameraRig() {
       s.yaw = THREE.MathUtils.lerp(tw.y0, tw.y1, e)
       s.pitch = THREE.MathUtils.lerp(tw.q0, tw.q1, e)
       if (tw.t >= 1) tween.current = null
-    } else if (!viewer && panel !== 'timeline') {
+    } else if (!viewer && !panel && !document.querySelector('dialog[open]')) {
       const k = s.keys
       let f = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0) + pad.current.f
       let r = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0) + pad.current.r
@@ -192,6 +193,7 @@ function CameraRig() {
         if (v.length() > 1) v.normalize()
         s.pos.addScaledVector(v, dt * 2.8)
         clampPos(s.pos)
+        stepSound()
       }
       s.pos.y = THREE.MathUtils.lerp(s.pos.y, EYE, 0.1)
     }
@@ -209,30 +211,21 @@ function canvasTex(cv: HTMLCanvasElement, srgb = true) {
   return t
 }
 
-function useMuralTexture(wall: WallId, mode: RenderMode, photo: Photo | null, lang: Lang) {
-  const [tex, setTex] = useState<THREE.CanvasTexture | null>(null)
-  useEffect(() => {
-    let alive = true
-    let t: THREE.CanvasTexture | null = null
-    if (photo) {
-      photoCanvas(photo, 1).then(cv => { if (!alive) return; t = canvasTex(cv); setTex(t) })
-        .catch(() => { if (!alive) return; t = canvasTex(getMural(wall, mode, { transparentDoor: wall === 'east', lang })); setTex(t) })
-    } else {
-      t = canvasTex(getMural(wall, mode, { transparentDoor: wall === 'east', lang }))
-      setTex(t)
-    }
-    return () => { alive = false; t?.dispose() }
-  }, [wall, mode, photo, lang])
-  return tex
-}
-
 function Mural({ wall }: { wall: WallId }) {
-  const { mode, openViewer, wallPhotos, lang } = useStore()
-  const photos = usePhotos()
-  const photo = wallPhotos ? wallPhoto(photos, wall) : null
-  const tex = useMuralTexture(wall, mode, photo, lang)
-  // the relief bump map is only needed for the schematic; skip the work when the photo is shown
-  const relief = useMemo(() => (photo ? null : canvasTex(renderRelief(wall), false)), [wall, photo])
+  const {openViewer}=useStore()
+  const photo=wallPhoto(usePhotos(),wall)
+  const [tex,setTex]=useState<THREE.CanvasTexture|null>(null)
+  useEffect(()=>{
+    let alive=true
+    let map: THREE.CanvasTexture|undefined
+    setTex(null)
+    if(photo)photoCanvas(photo).then(cv=>{
+      if(!alive)return
+      map=canvasTex(cv)
+      setTex(map)
+    }).catch(()=>{if(alive)setTex(null)})
+    return ()=>{alive=false;map?.dispose()}
+  },[photo])
   const f = WALL_FRAME[wall]
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
@@ -242,17 +235,13 @@ function Mural({ wall }: { wall: WallId }) {
       const m = photoMarks(wall, photo).filter(h => u >= h.x && u <= h.x + h.w && v >= h.y && v <= h.y + h.h).sort((a, b) => a.w * a.h - b.w * b.h)[0]
       openViewer({ wall, hotspot: m?.id }); return
     }
-    const hit = HOTSPOTS.filter(h => h.wall === wall && u >= h.x && u <= h.x + h.w && v >= h.y && v <= h.y + h.h)
-      .sort((a, b) => a.w * a.h - b.w * b.h)[0]
-    openViewer({ wall, hotspot: hit?.id })
   }
   if (!tex) return null
   return (
     <mesh position={f.pos} rotation={[0, f.rot, 0]} onClick={onClick}
       onPointerOver={() => (document.body.style.cursor = 'pointer')} onPointerOut={() => (document.body.style.cursor = '')}>
       <planeGeometry args={[MUR_W, MUR_H]} />
-      <meshStandardMaterial key={photo ? 'p' : 's'} map={tex} bumpMap={photo ? tex : relief ?? undefined} bumpScale={photo ? 0.35 : mode === 'documentation' ? 0.15 : 1.4}
-        roughness={0.92} metalness={0} transparent={wall === 'east' && !photo} alphaTest={wall === 'east' && !photo ? 0.5 : 0} />
+      <meshStandardMaterial map={tex} roughness={0.95} metalness={0} />
     </mesh>
   )
 }
@@ -275,12 +264,8 @@ function Markers() {
     const out: Mark[] = []
     for (const w of wallsFor(room, royalSide)) {
       const wp = wallPhotos ? wallPhoto(photos, w) : null
-      const list = wp ? photoMarks(w, wp) : HOTSPOTS.filter(h => h.wall === w).map(h => ({ id: h.id, wall: w, x: h.x, y: h.y, w: h.w, h: h.h, link: h.id, lost: h.evidence === 'lost' }))
+      const list = wp ? photoMarks(w, wp) : []
       out.push(...(room === 'daily' ? list.filter(m => { const h = HOTSPOTS.find(x => x.id === m.link); return h && DAILY(h.categories) }) : list))
-    }
-    if (focus && !out.some(m => m.link === focus)) {
-      const h = HOTSPOTS.find(x => x.id === focus)
-      if (h) out.push({ id: h.id, wall: h.wall, x: h.x, y: h.y, w: h.w, h: h.h, link: h.id, lost: false })
     }
     return out
   }, [room, royalSide, wallPhotos, photos, focus])
@@ -290,16 +275,14 @@ function Markers() {
     group.current?.children.forEach((m, i) => {
       const k = 1 + Math.sin(clock.elapsedTime * 2.2 + i) * 0.12
       // while a detail is being described, the spotlight shows it and the rings step back
-      m.visible = !focus
+      m.visible = !focus || !marks.some(mark=>mark.link===focus)
       m.scale.setScalar(m.userData.id === hover ? 1.5 : k)
     })
   })
   const focused: Mark | null = useMemo(() => {
     if (!focus) return null
     const m = marks.find(k => k.link === focus || k.id === focus)
-    if (m) return m
-    const h = HOTSPOTS.find(k => k.id === focus) // not yet marked on the photo: use the schematic position
-    return h ? { id: h.id, wall: h.wall, x: h.x, y: h.y, w: h.w, h: h.h, link: h.id, lost: false } : null
+    return m ?? null
   }, [focus, marks])
   return (
     <>
@@ -413,7 +396,7 @@ function Box({ p, s, mat }: { p: [number, number, number]; s: [number, number, n
 }
 
 function Architecture() {
-  const { lampMode } = useStore()
+  const { lampMode,lite,era } = useStore()
   const wallMat = useMemo(() => new THREE.MeshStandardMaterial({ map: plasterTex(3, 2), bumpMap: plasterTex(3, 2), bumpScale: 0.6, roughness: 1, color: '#b49b7f' }), [])
   const corrMat = useMemo(() => new THREE.MeshStandardMaterial({ map: plasterTex(2, 1), roughness: 1, color: '#8f7963' }), [])
   const floorMat = useMemo(() => new THREE.MeshStandardMaterial({ map: floorTex(6, 6), roughness: 0.85, color: '#8d7a66' }), [])
@@ -426,11 +409,11 @@ function Architecture() {
   return (
     <group>
       {/* hall floor & ceiling */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} material={floorMat}><planeGeometry args={[HALF * 2, HALF * 2]} /></mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, HALL_H, 0]} material={ceilMat}><planeGeometry args={[HALF * 2, HALF * 2]} /></mesh>
+      <mesh receiveShadow={!lite} rotation={[-Math.PI / 2, 0, 0]} material={floorMat}><planeGeometry args={[HALF * 2, HALF * 2]} /></mesh>
+      <mesh visible={era!=="dig"} rotation={[Math.PI / 2, 0, 0]} position={[0, HALL_H, 0]} material={ceilMat}><planeGeometry args={[HALF * 2, HALF * 2]} /></mesh>
       {/* oculus */}
-      {!lampMode && <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, HALL_H - 0.01, 0]}><circleGeometry args={[0.9, 48]} /><meshBasicMaterial color="#ffe4b8" toneMapped={false} /></mesh>}
-      {!lampMode && <LightShaft pos={[0, HALL_H / 2, 0]} h={HALL_H} r0={0.9} r1={2.4} opacity={0.022} />}
+      {!lampMode && era!=="dig" && <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, HALL_H - 0.01, 0]}><circleGeometry args={[0.9, 48]} /><meshBasicMaterial color="#ffe4b8" toneMapped={false} /></mesh>}
+      {!lampMode && era!=="dig" && <LightShaft pos={[0, HALL_H / 2, 0]} h={HALL_H} r0={0.9} r1={2.4} opacity={0.022} />}
       {/* beams */}
       {[-4.2, -2.2, 2.2, 4.2].map(z => <Box key={z} p={[0, HALL_H - 0.25, z]} s={[HALF * 2, 0.35, 0.3]} mat={woodMat} />)}
       {/* walls */}
@@ -562,7 +545,7 @@ function OilLamps() {
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
     lights.current.forEach((l, i) => { if (l) l.intensity = 13 + 2.4 * Math.sin(t * 9.1 + i * 2.3) + 1.1 * Math.sin(t * 17.3 + i) + 0.8 * Math.sin(t * 3.7 + i * 5) })
-    flames.current.forEach((f, i) => { if (f) { const k = 1 + 0.12 * Math.sin(t * 13 + i * 1.7) + 0.08 * Math.sin(t * 23 + i); f.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k)) } })
+    flames.current.forEach((f, i) => { if (f) { const k = 1 + 0.12 * Math.sin(t * 13 + i * 1.7) + 0.08 * Math.sin(t * 23 + i); f.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k)); f.rotation.z=.14*Math.sin(t*5+i) } })
   })
   let li = 0
   return (
@@ -649,18 +632,20 @@ function Lights() {
 }
 
 export default function Museum() {
+  const {lite}=useStore()
   return (
-    <Canvas dpr={[1, 1.75]} camera={{ fov: 58, near: 0.05, far: 60, position: [16, EYE, 0] }}
+    <Canvas shadows={!lite} dpr={lite?.75:[1,1.75]} camera={{ fov: 58, near: 0.05, far: 60, position: [16, EYE, 0] }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       onCreated={({ scene }) => { scene.background = new THREE.Color('#0b0705'); scene.fog = new THREE.Fog('#0b0705', 9, 26) }}>
-      <AdaptiveDpr />
+      {!lite&&<AdaptiveDpr />}
+      <Period/>
       <Lights />
       <Architecture />
       {(['west', 'south', 'north', 'east'] as WallId[]).map(w => <Mural key={w} wall={w} />)}
       <Panels />
-      <PhotoFrames />
+      {!lite&&<PhotoFrames />}
       <Markers />
-      <Dust />
+      {!lite&&<Dust />}
       <CameraRig />
     </Canvas>
   )

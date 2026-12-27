@@ -1,3 +1,4 @@
+import {media} from '../media'
 // Audio guide player: AI-voiced MP3 clips (public/audio/<id>-<lang>.mp3, Uzbek and Chinese)
 // with word timings for synced captions; other languages use the browser's speech synthesis.
 import { useSyncExternalStore } from 'react'
@@ -8,7 +9,7 @@ interface ClipInfo { duration: number; words: [string, number, number][] }
 let index: Record<string, ClipInfo> | null = null
 let indexP: Promise<Record<string, ClipInfo>> | null = null
 export function loadAudioIndex() {
-  if (!indexP) indexP = fetch('./audio/index.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(j => (index = j))
+  if (!indexP) indexP = fetch(media('./audio/index.json')).then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(j => (index = j))
   return indexP
 }
 
@@ -76,7 +77,7 @@ export async function play(key: string, lang: GuideLang, fallbackText: string): 
     duckers.forEach(d => d(true))
     const clip = index?.[`${key}-${lang}`]
     if (clip) {
-      const a = new Audio(`./audio/${key}-${lang}.mp3`)
+      const a = new Audio(media(`./audio/${key}-${lang}.mp3`))
       audio = a
       emit({ playing: true, paused: false, key, text: fallbackText || clip.words.map(w => w[0]).join(lang === 'zh' ? '' : ' '), words: clip.words, time: 0, source: 'ai' })
       const tick = () => { if (audio === a) { emit({ time: a.currentTime }); raf = requestAnimationFrame(tick) } }

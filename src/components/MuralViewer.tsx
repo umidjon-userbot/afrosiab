@@ -1,18 +1,17 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { getMural, MH, MW } from '../art/murals'
-import { HOTSPOTS, hotspotsFor } from '../data/content'
+import { MH, MW } from '../art/murals'
+import { HOTSPOTS } from '../data/content'
 import { COMPARE } from '../data/compare'
 import { photoCanvas, photosForHotspot, usePhotos, wallPhoto } from '../data/photos'
 import { PHOTO_SPOTS, photoRectToMural } from '../data/photoSpots'
-import type { Category, Evidence, RenderMode, WallId } from '../data/types'
+import type { Category, Evidence, WallId } from '../data/types'
 import { T, Tx, useI18n, type Pack } from '../i18n'
 import { useStore, type ViewerState } from '../store'
 import { ListenButton } from './Guide'
 import { PhotoStrip } from './Photos'
 import { CloseButton, Crop, EvidenceBadge } from './ui'
 
-const MODES: RenderMode[] = ['surviving', 'documentation', 'reconstruction']
 const WALL_ORDER: WallId[] = ['west', 'south', 'north', 'east']
 
 /** A clickable area in the viewer, from either the schematic hotspots or the photo spots */
@@ -27,14 +26,6 @@ export interface Spot {
   sources: string[]
   nkey?: string
   link?: string
-}
-
-export function schematicSpots(wall: WallId): Spot[] {
-  return hotspotsFor(wall).map(h => ({
-    id: h.id, x: h.x, y: h.y, w: h.w, h: h.h,
-    title: p => p.hs[h.id].title, visible: p => p.hs[h.id].visible, context: p => p.hs[h.id].context,
-    evidence: h.evidence, categories: h.categories, sources: h.sources, nkey: h.id, link: h.id,
-  }))
 }
 
 export function photoSpots(wall: WallId, pw: number, ph: number): Spot[] {
@@ -52,39 +43,35 @@ export function photoSpots(wall: WallId, pw: number, ph: number): Spot[] {
 }
 
 export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
-  const { openViewer, mode: globalMode, wallPhotos: globalPhotos, openCompare, setPanel } = useStore()
+  const { openViewer, mode, openCompare, setPanel } = useStore()
   const { t, P, lang } = useI18n()
   const wall = viewer.wall
-  const [mode, setMode] = useState<RenderMode>(globalMode)
   const photos = usePhotos()
   const wPhoto = wallPhoto(photos, wall)
   const cmp = COMPARE[wall]
   const hasCompare = !!cmp && photos.some(p => p.id === cmp.restored) && photos.some(p => p.id === cmp.today)
-  // open on the photograph, unless the requested detail has no marked place on it yet
-  const onPhoto = !viewer.hotspot || PHOTO_SPOTS[wall].some(s => s.link === viewer.hotspot || s.id === viewer.hotspot)
-  const want = globalPhotos && onPhoto
-  const [photoMode, setPhotoMode] = useState(want && !!wPhoto)
-  useEffect(() => { if (!wPhoto) setPhotoMode(false); else setPhotoMode(want) }, [wPhoto, want, viewer])
+  const photoMode = !!wPhoto
+  const [failed,setFailed]=useState(false)
   const [photoCv, setPhotoCv] = useState<HTMLCanvasElement | null>(null)
   useEffect(() => {
     let alive = true
-    setPhotoCv(null)
-    if (photoMode && wPhoto) photoCanvas(wPhoto, 1.5).then(cv => alive && setPhotoCv(cv)).catch(() => alive && setPhotoMode(false))
+    setPhotoCv(null); setFailed(false)
+    if (photoMode && wPhoto) photoCanvas(wPhoto, 1.5).then(cv => alive && setPhotoCv(cv)).catch(() => alive && setFailed(true))
     return () => { alive = false }
   }, [photoMode, wPhoto])
 
-  const spots = useMemo(() => (photoMode && wPhoto ? photoSpots(wall, wPhoto.width, wPhoto.height) : schematicSpots(wall)), [photoMode, wPhoto, wall])
+  const spots = useMemo(() => (photoMode && wPhoto ? photoSpots(wall, wPhoto.width, wPhoto.height) : []), [photoMode, wPhoto, wall])
   const order = useMemo(() => [...spots].sort((a, b) => a.x - b.x), [spots])
 
   // initial selection may be a hotspot id; in photo mode map it to a linked photo spot
   const pick0 = (id?: string) => id && (spots.find(s => s.id === id) ?? spots.find(s => s.link === id))?.id
   const [sel, setSel] = useState<string | undefined>(pick0(viewer.hotspot))
-  useEffect(() => { setSel(pick0(viewer.hotspot)) }, [viewer]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setSel(pick0(viewer.hotspot)) }, [viewer,spots]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setSel(s => (s && spots.some(x => x.id === s) ? s : undefined)) }, [spots])
   const selected = spots.find(s => s.id === sel)
   const [showSpots, setShowSpots] = useState(true)
   const [hover, setHover] = useState<string | null>(null)
-  const wallPhotosList = useMemo(() => photos.filter(p => p.wall === wall || p.hotspots.some(h => HOTSPOTS.some(x => x.id === h && x.wall === wall))), [photos, wall])
+  const wallPhotosList = useMemo(() => photos.filter(p => !/^afrasiab-(west|south|north|east)-wall$/.test(p.id) && (p.wall === wall || p.hotspots.some(h => HOTSPOTS.some(x => x.id === h && x.wall === wall)))), [photos, wall])
 
   // ── zoom / pan ──
   const stage = useRef<HTMLDivElement>(null)
@@ -116,9 +103,9 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
 
   useEffect(() => {
     const host = canvasHost.current; if (!host) return
-    const cv = photoMode ? photoCv : getMural(wall, mode, { scale: 1.5, lang })
-    if (!cv) return
     host.innerHTML = ''
+    const cv = photoCv
+    if (!cv) return
     const clone = document.createElement('canvas')
     clone.width = cv.width; clone.height = cv.height
     clone.getContext('2d')!.drawImage(cv, 0, 0)
@@ -195,7 +182,7 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
           <div className="font-caps text-[13px] tracking-wide text-bronze-400"><T k="hallOf" inline /> · <Tx get={p => p.walls[wall].name} inline /></div>
           <h2 className="font-display text-2xl font-semibold leading-tight text-sand-200 sm:text-3xl"><Tx get={p => p.walls[wall].theme} /></h2>
         </div>
-        <nav aria-label="Walls" className="flex flex-1 gap-1 sm:flex-none">
+        <nav aria-label={t('wallsShow')} className="flex flex-1 gap-1 sm:flex-none">
           {WALL_ORDER.map(w => (
             <button key={w} className="btn flex-1 px-2 text-sm sm:flex-none sm:px-3" aria-pressed={w === wall} onClick={() => openViewer({ wall: w })}>{P.walls[w].name.split(' ')[0]}</button>
           ))}
@@ -237,15 +224,11 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
               </div>
             </div>
             <p className="pointer-events-none absolute left-3 top-3 hidden max-w-[min(600px,80%)] rounded-sm bg-clay-950/75 px-2 py-1 text-[13px] text-sand-400 sm:block">
-              {photoMode && wPhoto ? t('photoModeNote', { author: wPhoto.author, license: wPhoto.license }) : `${P.modes[mode].long}. ${t('schematicNote')}`}
+              {wall==='east'?'NAHF · '+t('cmpRestored')+' · ':''}{photoMode && wPhoto ? t('photoModeNote', { author: wPhoto.author, license: wPhoto.license }) : ''}
             </p>
           </div>
-          <div className="flex flex-wrap items-end justify-between gap-2 border-t border-bronze-400/15 p-2 lg:pointer-events-none lg:absolute lg:inset-x-3 lg:bottom-3 lg:border-0 lg:p-0">
-            <div className="pointer-events-auto panel flex flex-wrap gap-1 p-1" role="radiogroup">
-              {MODES.map(m => (
-                <button key={m} role="radio" aria-checked={!photoMode && m === mode} aria-pressed={!photoMode && m === mode} className="btn px-3 text-sm" title={P.modes[m].long} onClick={() => { setPhotoMode(false); setMode(m) }}>{P.modes[m].short}</button>
-              ))}
-              {wPhoto && <button role="radio" aria-checked={photoMode} aria-pressed={photoMode} className="btn px-3 text-sm" onClick={() => setPhotoMode(true)}>{t('photograph')}</button>}
+          <div className="mural-tools flex flex-wrap items-end justify-between gap-2 border-t border-bronze-400/15 p-2 lg:pointer-events-none lg:absolute lg:inset-x-3 lg:bottom-3 lg:border-0 lg:p-0">
+            <div className="pointer-events-auto panel flex flex-wrap gap-1 p-1" >
               {hasCompare && <button className="btn px-3 text-sm" onClick={() => openCompare(wall)}>⇆ {t('cmpOpen')}</button>}
             </div>
             <div className="pointer-events-auto panel flex gap-1 p-1">
@@ -259,6 +242,8 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
 
         <aside className="scroll-thin min-h-0 flex-1 overflow-y-auto border-t border-bronze-400/20 bg-clay-900/95 lg:w-[440px] lg:flex-none lg:border-l lg:border-t-0" aria-live="polite">
           <AnimatePresence mode="wait">
+            {(failed||!wPhoto)&&<p role="status" className="p-4">{t('cmpMissing')}</p>}
+            {!selected && viewer.hotspot && !pick0(viewer.hotspot) && P.hs[viewer.hotspot] && <div className="space-y-3 p-5"><h3 className="text-xl">{P.hs[viewer.hotspot].title}</h3><PhotoStrip photos={photosForHotspot(photos, viewer.hotspot)}/><p>{P.hs[viewer.hotspot].context}</p><ListenButton nkey={viewer.hotspot}/></div>}
             {selected ? (
               <motion.div key={selected.id} className="space-y-4 p-5" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.25 }}>
                 <div className="flex items-center justify-between gap-2">
@@ -276,7 +261,7 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
                 </div>
                 {selected.link === 'w-inscription' && <button className="btn w-full justify-center px-4 py-2" onClick={() => { openViewer(null); setPanel('inscription') }}>📜 {t('inOpen')}</button>}
                 {selected.link === 'w-inscription' && <button className="btn w-full justify-center px-4 py-2" onClick={() => { openViewer(null); setPanel('sogdian') }}>𐼼 {t('sgOpen')}</button>}
-                {!photoMode && selected.link && <PhotoStrip photos={photosForHotspot(photos, selected.link)} />}
+                {selected.link && <PhotoStrip photos={photosForHotspot(photos, selected.link)} />}
                 <section>
                   <h4 className="font-caps text-[13px] text-bronze-400"><T k="whatYouSee" inline /></h4>
                   <p className="mt-1 text-[16px] leading-relaxed text-sand-300"><Tx get={selected.visible} /></p>
@@ -307,7 +292,7 @@ export default function MuralViewer({ v: viewer }: { v: ViewerState }) {
               <motion.div key="wall" className="space-y-4 p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <p className="text-[16px] leading-relaxed text-sand-200"><Tx get={p => p.walls[wall].summary} /></p>
                 <p className="text-[15px] leading-relaxed text-sand-400"><span className="font-caps text-[13px] text-bronze-400">{t('preservation')} · </span><Tx get={p => p.walls[wall].preservation} /></p>
-                {!photoMode && <PhotoStrip photos={wallPhotosList} label={t('ofThisWall')} />}
+                {<PhotoStrip photos={wallPhotosList} label={t('ofThisWall')} />}
                 <ol className="space-y-1">
                   {order.map((s, i) => (
                     <li key={s.id}>
