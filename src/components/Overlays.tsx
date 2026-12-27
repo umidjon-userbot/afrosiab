@@ -1,11 +1,11 @@
 import { motion } from 'framer-motion'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { getMural, MH, MW } from '../art/murals'
-import { EVIDENCE_LABEL, HOTSPOTS, TIMELINE } from '../data/content'
-import type { Category, Evidence, RenderMode, WallId } from '../data/types'
+import { useEffect, useMemo, useState } from 'react'
+import { CaptionThumbFor } from './Guide'
+import { HOTSPOTS, TIMELINE } from '../data/content'
+import type { Category } from '../data/types'
 import { T, Tx, useI18n, type UiKey } from '../i18n'
 import { useStore } from '../store'
-import { CloseButton, Crop, EvidenceBadge } from './ui'
+import { CloseButton, EvidenceBadge } from './ui'
 
 export function Sheet({ title, kicker, onClose, children, wide }: { title: React.ReactNode; kicker: React.ReactNode; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   useEffect(() => {
@@ -97,7 +97,7 @@ const FILTERS: Category[] = ['clothing', 'music', 'animals', 'objects', 'ritual'
 const F_KEY: Record<string, UiKey> = { clothing: 'f_clothing', music: 'f_music', animals: 'f_animals', objects: 'f_objects', ritual: 'f_ritual' }
 
 export function DailyLifePanel() {
-  const { setPanel, openViewer, mode } = useStore()
+  const { setPanel, openViewer } = useStore()
   const { P } = useI18n()
   const [f, setF] = useState<Category>('clothing')
   const items = HOTSPOTS.filter(h => h.categories.includes(f) && h.evidence !== 'lost')
@@ -111,94 +111,17 @@ export function DailyLifePanel() {
           <li key={h.id}>
             <button className="group block w-full overflow-hidden rounded-sm border border-bronze-400/25 bg-clay-900 text-left transition hover:border-bronze-400/70"
               onClick={() => openViewer({ wall: h.wall, hotspot: h.id })}>
-              <div className="flex h-44 items-center justify-center overflow-hidden bg-clay-950">
-                <Crop rect={h} wall={h.wall} mode={mode} className="max-h-full max-w-full transition duration-500 group-hover:scale-105" />
-              </div>
+              <CaptionThumbFor hkey={h.id} />
               <div className="space-y-2 p-3">
                 <div className="font-caps text-[13px] text-bronze-400">{P.walls[h.wall].name}</div>
                 <div className="font-display text-xl font-semibold leading-tight text-sand-200"><Tx get={p => p.hs[h.id].title} /></div>
                 <EvidenceBadge e={h.evidence} compact />
-                <p className="line-clamp-3 text-[14px] text-sand-400"><Tx get={p => p.hs[h.id].visible} inline /></p>
+                <p className="line-clamp-3 text-[14px] text-sand-400"><Tx get={p => p.hs[h.id].context} inline /></p>
               </div>
             </button>
           </li>
         ))}
       </ul>
-    </Sheet>
-  )
-}
-
-// ───────────────────────── Restoration studio ─────────────────────────
-function useMuralURL(wall: WallId, mode: RenderMode, lang: string) {
-  return useMemo(() => getMural(wall, mode, { lang: lang as never }).toDataURL('image/jpeg', 0.86), [wall, mode, lang])
-}
-
-export function RestorationStudio() {
-  const { setPanel, openViewer, openCompare } = useStore()
-  const { t, P, lang } = useI18n()
-  const [wall, setWall] = useState<WallId>('east')
-  const [left, setLeft] = useState<RenderMode>('surviving')
-  const [right, setRight] = useState<RenderMode>('reconstruction')
-  const [pos, setPos] = useState(50)
-  const a = useMuralURL(wall, left, lang), b = useMuralURL(wall, right, lang)
-  const box = useRef<HTMLDivElement>(null)
-  const drag = (clientX: number) => {
-    const r = box.current!.getBoundingClientRect()
-    setPos(Math.min(100, Math.max(0, ((clientX - r.left) / r.width) * 100)))
-  }
-  const counts = useMemo(() => {
-    const c: Record<Evidence, number> = { surviving: 0, debated: 0, fragmentary: 0, lost: 0 }
-    HOTSPOTS.filter(h => h.wall === wall).forEach(h => c[h.evidence]++)
-    return c
-  }, [wall])
-  const modes: RenderMode[] = ['surviving', 'documentation', 'reconstruction']
-  const sel = (v: RenderMode, set: (m: RenderMode) => void, label: string) => (
-    <label className="flex items-center gap-2 text-[14px] text-sand-400">{label}
-      <select value={v} onChange={e => set(e.target.value as RenderMode)} className="btn min-h-11 px-2 text-[16px]">
-        {modes.map(m => <option key={m} value={m}>{P.modes[m].short}</option>)}
-      </select>
-    </label>
-  )
-  return (
-    <Sheet title={<T k="restTitle" />} kicker={<T k="restKicker" inline />} onClose={() => setPanel(null)} wide>
-      <div className="space-y-4 p-5">
-        <button className="btn w-full justify-center px-4 py-3 text-[16px]" onClick={() => openCompare(wall === 'east' ? 'west' : wall)}>⇆ <T k="cmpOpen" inline /> — <T k="cmpKicker" inline /></button>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap gap-1">
-            {(['west', 'south', 'north', 'east'] as WallId[]).map(w => <button key={w} className="btn px-3" aria-pressed={w === wall} onClick={() => setWall(w)}>{P.walls[w].name}</button>)}
-          </div>
-          <div className="ml-auto flex flex-wrap gap-3">{sel(left, setLeft, t('leftSide'))}{sel(right, setRight, t('rightSide'))}</div>
-        </div>
-        <div ref={box} className="relative select-none overflow-hidden rounded-sm border border-bronze-400/30 bg-clay-950 touch-none" style={{ aspectRatio: `${MW} / ${MH}` }}
-          onPointerDown={e => { (e.target as Element).setPointerCapture(e.pointerId); drag(e.clientX) }}
-          onPointerMove={e => { if (e.buttons) drag(e.clientX) }}>
-          <img src={b} alt={`${P.walls[wall].name}, ${P.modes[right].short}`} className="absolute inset-0 h-full w-full" draggable={false} />
-          <img src={a} alt={`${P.walls[wall].name}, ${P.modes[left].short}`} className="absolute inset-0 h-full w-full" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }} draggable={false} />
-          <div className="absolute inset-y-0 w-0.5 bg-sand-200 shadow-[0_0_12px_rgba(0,0,0,.8)]" style={{ left: `${pos}%` }}>
-            <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sand-200 bg-clay-900 px-2 py-1 text-[13px]">⇆</div>
-          </div>
-          <span className="absolute left-2 top-2 rounded-sm bg-clay-950/80 px-2 py-0.5 text-[13px]">{P.modes[left].short}</span>
-          <span className="absolute right-2 top-2 rounded-sm bg-clay-950/80 px-2 py-0.5 text-[13px]">{P.modes[right].short}</span>
-        </div>
-        <input type="range" min={0} max={100} value={pos} onChange={e => setPos(+e.target.value)} aria-label={t('divider')} className="w-full accent-[#c08a4a]" />
-        <div className="grid gap-4 md:grid-cols-3">
-          {modes.map((m, i) => (
-            <div key={m} className="rounded-sm border border-bronze-400/20 p-4">
-              <div className="font-caps text-[13px] text-bronze-400">{t('layer')} {i + 1}</div>
-              <div className="font-display text-2xl text-sand-200"><Tx get={p => p.modes[m].short} inline /></div>
-              <p className="mt-1 text-[15px] leading-relaxed text-sand-300"><T k={(['layer1', 'layer2', 'layer3'] as const)[i]} /></p>
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 rounded-sm bg-clay-950/60 p-4">
-          <span className="mr-2 text-[15px] text-sand-300"><Tx get={p => p.walls[wall].name} inline />: <Tx get={p => p.walls[wall].preservation} inline /></span>
-          {(Object.keys(counts) as Evidence[]).filter(e => counts[e]).map(e => (
-            <span key={e} className="text-[13px]" style={{ color: EVIDENCE_LABEL[e].color }}>{counts[e]} × {P.ev[e].label}</span>
-          ))}
-          <button className="btn ml-auto px-4" onClick={() => openViewer({ wall })}><T k="studyWall" inline /></button>
-        </div>
-        <p className="text-[13px] text-sand-400"><T k="restNote" /></p>
-      </div>
     </Sheet>
   )
 }

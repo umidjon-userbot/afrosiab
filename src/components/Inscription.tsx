@@ -1,3 +1,4 @@
+import {media} from '../media'
 import { useEffect, useState } from 'react'
 import { INSC_PHOTO, INSCRIPTION } from '../data/inscription'
 import { usePhotos } from '../data/photos'
@@ -24,7 +25,7 @@ export function InscriptionSheet() {
     if (active < 0) { const tm = setTimeout(() => setActive(0), 500); return () => clearTimeout(tm) }
     const next = () => { if (active >= INSCRIPTION.length - 1) setAuto(false); else setActive(a => a + 1) }
     if (withAudio) {
-      const a = new Audio(`./audio/insc-${active + 1}-${primary}.mp3`)
+      const a = new Audio(media(`./audio/insc-${active + 1}-${primary}.mp3`))
       let done = false
       const go = () => { if (!done) { done = true; setTimeout(next, 700) } }
       a.onended = go

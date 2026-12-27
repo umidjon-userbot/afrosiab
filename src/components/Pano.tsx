@@ -1,3 +1,4 @@
+import {media} from '../media'
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -6,7 +7,7 @@ import { useStore } from '../store'
 import { CloseButton } from './ui'
 
 type Which = 'today' | 'restored'
-const SRC: Record<Which, string> = { today: './pano/today.jpg', restored: './pano/restored.jpg' }
+const SRC: Record<Which, string> = { today: media('./pano/today.jpg'), restored: media('./pano/restored.jpg') }
 
 /** Full-screen 360° view of the hall (equirectangular panoramas in public/pano). Drag, pinch, or turn the phone. */
 export default function PanoViewer() {

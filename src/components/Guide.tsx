@@ -53,7 +53,7 @@ export function ListenButton({ nkey, compact }: { nkey: string; compact?: boolea
 }
 
 /** Live captions while the guide speaks; words light up in time with the AI voice */
-/** a small picture of the part being described: from the photograph when it is marked there, otherwise from the schematic */
+/** a small picture of the part being described: from the photograph when it is marked there */
 export function CaptionThumbFor({ hkey }: { hkey: string }) {
   const { wallPhotos, mode } = useStore()
   const photos = usePhotos()
@@ -62,7 +62,7 @@ export function CaptionThumbFor({ hkey }: { hkey: string }) {
   const spot = h && p ? PHOTO_SPOTS[h.wall].find(s => s.link === hkey) : undefined
   const [cv, setCv] = useState<HTMLCanvasElement | null>(null)
   useEffect(() => { let alive = true; setCv(null); if (p && spot) photoCanvas(p).then(c => alive && setCv(c)).catch(() => {}); return () => { alive = false } }, [p, spot])
-  if (!h) return null
+  if (!h || !spot || !p) return null
   const rect = p && spot ? photoRectToMural(spot, p.width, p.height, MW, MH) : h
   if (p && spot && !cv) return <div className="h-[84px] w-[112px] shrink-0 rounded-sm bg-clay-900" />
   return (
@@ -95,7 +95,7 @@ export function Captions() {
             <div className="absolute inset-x-0 top-0 h-[3px] bg-bronze-400/15"><div className="h-full bg-gradient-to-r from-bronze-500 to-[#ffd08a] transition-[width] duration-200" style={{ width: `${progress * 100}%` }} /></div>
             <div className="flex gap-4 px-4 pb-3 pt-4 sm:px-5">
               {key && !isRoom && <div className="hidden sm:block"><CaptionThumbFor hkey={key} /></div>}
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 max-h-[34dvh] overflow-auto scroll-thin">
                 <div className="flex items-center gap-2">
                   <span className={`eq ${gs.paused ? 'eq-paused' : ''}`} aria-hidden><i /><i /><i /><i /></span>
                   <span className="font-caps text-[12px] tracking-wide text-bronze-400">{kicker}</span>
@@ -153,7 +153,7 @@ export function TourController() {
   live.current = { tour, room: st.room, side: st.royalSide }
 
   useEffect(() => {
-    if (tour === null) { stop(); setFocus(null); setTourPaused(false); return }
+    if (tour === null) { if(!document.body.hasAttribute("data-intro"))stop(); setFocus(null); setTourPaused(false); return }
     const s = TOUR[tour]
     if (!s) { setTour(null); return }
     let cancelled = false
