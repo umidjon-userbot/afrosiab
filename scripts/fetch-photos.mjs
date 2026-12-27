@@ -7,7 +7,7 @@
 // build: if Commons is unreachable the museum simply runs without photographs.
 // Only files whose licence allows reuse are kept (public domain, CC0, CC BY, CC BY-SA).
 
-import { mkdir, writeFile, rm } from 'node:fs/promises'
+import { readFile, mkdir, writeFile, rm } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import sharp from 'sharp'
@@ -15,6 +15,58 @@ import sharp from 'sharp'
 const API = 'https://commons.wikimedia.org/w/api.php'
 const UA = 'AfrosiabMemoryMuseum/1.0 (https://github.com/umidjon-userbot/afrosiab; static site build)'
 const OUT = path.resolve('public/photos')
+const reviewed = new Set([
+  "afrasiab-details-from-the-ambassadors-painting-3-great-proce",
+  "afrasiab-north-wall-of-the-hall-of-the-ambassadors-7th-centu",
+  "afrasiab-south-wall-of-the-hall-of-the-ambassadors-7th-centu",
+  "afrasiab-west-wall-of-the-hall-of-the-ambassadors-mid-7th-ce",
+  "wall-painting-at-the-ambassador-s-hall-in-afrosiab-samarkand",
+  "turkish-dignitaries-visiting-king-varkhuman-one-of-them-is-l",
+  "ambassadors-from-chaganian-central-figure-inscription-of-the",
+  "turkish-officers-during-a-audience-with-king-varkhuman-of-sa",
+  "ambassadors-from-chaganian-central-figure-inscription-of-the-e9edd1",
+  "afrasiab-east-wall",
+  "afrasiab-north-wall",
+  "afrasiab-south-wall",
+  "afrasiab-west-wall",
+  "afrasyab-chinese-embassy-left-and-turkish-courtier-right",
+  "tang-dynasty-emissaries-at-the-court-of-varkhuman-in-samarka",
+  "delegate-from-chaganian-in-the-afrasiab-murals-650-ce",
+  "afrasiab-details-from-the-ambassadors-painting-2",
+  "afrasiab-details-from-the-ambassadors-painting-1-northern-wa",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-964e63",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-98aa4d",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-a784dc",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-6bd0a9",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-b33017",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-e74e96",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-c3765a",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-58d1ae",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-242688",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-e526ab",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-cec943",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-eced97",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-8f8d12",
+  "afrasiab-murals-afrasiab-museum-samarkand-uzbekistan-may-202-8bd99d",
+  "samarcanda-afrosiab-museo-5",
+  "ambassadors-from-chaganian-central-figure-inscription-of-the-983dd4",
+  "ambassadors-painting-afrasiyab-01",
+  "ambassadors-painting-afrasiyab-02",
+  "ambassadors-painting-afrasiyab-03",
+  "chinese-embassy-left-and-turkish-delegates-right-on-the-mura",
+  "korean-ambassadors-during-a-audience-with-king-varkhuman-of-",
+  "afrasiab-western-turk-dignitaries",
+  "western-turk-attendants-on-the-afrasiab-murals-recognizable-",
+  "afrasiab-western-turk-officer-7th-century-ce",
+  "ambassador-from-chaganiyan-asafriab-paintings-648-651-ce",
+  "afrasiyab-mural",
+  "kara-khanid-turkic-bowman-with-long-braids-afrasiab-circa-12",
+  "afrasiab-museum-samarkand-uzbekistan-may-2026-ph-khusen-rust",
+  "afrasiab-museum-samarkand-uzbekistan-may-2026-ph-khusen-rust-39ba46",
+  "afrasiab-museum-samarkand-uzbekistan-may-2026-ph-khusen-rust-3d5e46",
+  "afrasiab-museum-samarkand-uzbekistan-may-2026-ph-khusen-rust-750c55"
+])
 const MAX_FILES = 70
 const THUMB_W = 2560
 
@@ -149,6 +201,7 @@ async function main() {
     let id = slug(p.title)
     if (used.has(id)) id += '-' + createHash('md5').update(p.title).digest('hex').slice(0, 6)
     used.add(id)
+    if (!reviewed.has(id)) continue
     const src = p.ii.thumburl && p.ii.width > THUMB_W ? p.ii.thumburl : p.ii.url
     try {
       const r = await get(src)
@@ -186,8 +239,19 @@ async function main() {
   console.log(`saved ${manifest.length} photographs`)
 }
 
-main().catch(async e => {
-  console.warn('photo fetch failed — building without photographs:', e.message)
+await main().catch(async e => {
+  console.warn('photo fetch failed — using bundled museum images:', e.message)
   await mkdir(OUT, { recursive: true })
   await writeFile(path.join(OUT, 'manifest.json'), JSON.stringify({ generated: new Date().toISOString(), photos: [] }))
 })
+
+// Restore the reviewed photographs with their original metadata during Commons outages.
+const file = path.join(OUT, 'manifest.json')
+const data = JSON.parse(await readFile(file, 'utf8'))
+await mkdir(path.join(OUT, 'thumb'), { recursive: true })
+for (const {photo,images} of JSON.parse(await readFile(new URL('./wall-backup.json', import.meta.url),'utf8'))) {
+  if (data.photos.some(item => item.id === photo.id)) continue
+  for (const key of ['src','thumb']) await writeFile(path.join(OUT,key==='thumb'?'thumb':'',path.basename(photo[key])), Buffer.from(images[key],'base64'))
+  data.photos.push(photo)
+}
+await writeFile(file, JSON.stringify(data))
