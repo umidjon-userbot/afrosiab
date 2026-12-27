@@ -239,7 +239,8 @@ async function main() {
   console.log(`saved ${manifest.length} photographs`)
 }
 
-await main().catch(async e => {
+// Use the reviewed set by default. Refresh metadata only when explicitly requested.
+if (process.argv.includes('--refresh')) await main().catch(async e => {
   console.warn('photo fetch failed — using bundled museum images:', e.message)
   await mkdir(OUT, { recursive: true })
   await writeFile(path.join(OUT, 'manifest.json'), JSON.stringify({ generated: new Date().toISOString(), photos: [] }))
@@ -247,11 +248,14 @@ await main().catch(async e => {
 
 // Restore the reviewed photographs with their original metadata during Commons outages.
 const file = path.join(OUT, 'manifest.json')
-const data = JSON.parse(await readFile(file, 'utf8'))
+const data = process.argv.includes('--refresh') ? JSON.parse(await readFile(file, 'utf8')) : {source:'Wikimedia Commons',photos:[]}
 await mkdir(path.join(OUT, 'thumb'), { recursive: true })
-for (const {photo,images} of JSON.parse(await readFile(new URL('./wall-backup.json', import.meta.url),'utf8'))) {
+for (const bundle of ['wall-backup.json','gallery-1.json','gallery-2.json','gallery-3.json','gallery-4.json']) {
+ for (const {photo,images} of JSON.parse(await readFile(new URL(bundle, import.meta.url),'utf8'))) {
   if (data.photos.some(item => item.id === photo.id)) continue
   for (const key of ['src','thumb']) await writeFile(path.join(OUT,key==='thumb'?'thumb':'',path.basename(photo[key])), Buffer.from(images[key],'base64'))
   data.photos.push(photo)
+ }
 }
+console.log('Reviewed images:',data.photos.length)
 await writeFile(file, JSON.stringify(data))
