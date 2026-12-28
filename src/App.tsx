@@ -43,6 +43,7 @@ function Experience() {
       )}
       <div className="vignette pointer-events-none absolute inset-0" />
 
+      {!entered && <a className="fixed left-4 top-5 z-[60] btn px-3" href="#">← Afrosiyob</a>}
       <AnimatePresence>{!entered && <Loading key="loading" onReady={() => setReady(true)} />}</AnimatePresence>
 
       {entered && (
@@ -79,8 +80,15 @@ function Experience() {
 
 const GuidePad = lazy(() => import('./components/GuidePad'))
 
+const Visit=lazy(()=>import('./Visit'))
 export default function App() {
+  const [hash,setHash]=useState(location.hash)
+  useEffect(()=>{
+    const navigate=()=>setHash(location.hash)
+    window.addEventListener('hashchange',navigate)
+    return ()=>window.removeEventListener('hashchange',navigate)
+  },[])
   // #gid — the phone audio-guide keypad used with the printed map
-  const pad = location.hash.startsWith('#gid')
-  return <StoreProvider>{pad ? <Suspense fallback={null}><GuidePad /></Suspense> : <Experience />}</StoreProvider>
+  const pad = hash.startsWith('#gid')
+  return <StoreProvider key={pad?"pad":hash==="#tour"?"tour":"visit"}>{pad ? <Suspense fallback={null}><GuidePad /></Suspense> : hash==="#tour" ? <Experience /> : <Suspense fallback={<div className="p-10">Afrosiyob …</div>}><Visit /></Suspense>}</StoreProvider>
 }
