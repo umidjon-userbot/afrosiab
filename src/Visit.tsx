@@ -1,3 +1,4 @@
+import Walk from './Walk'
 import {useEffect,useState,useRef} from 'react'
 import {LanguageMenu} from './components/Chrome'
 import {useStore} from './store'
@@ -51,6 +52,7 @@ export default function Visit(){
  const item=list[index]??list[0]
  const step=(d:number)=>{enlarge(false);open((index+d+list.length)%list.length)}
  const hint=tr('Surib ko‘ring','Drag to explore','Проведите по экрану','拖动查看')
+ if(location.hash==='#360')return <main className="visit scroll-thin"><Walk t={tr}/></main>
  return <main className="visit scroll-thin">
  <header><b>✧　{tr('Samarqand','Samarkand','Самарканд','撒马尔罕')}</b><LanguageMenu/></header>
  <section className="museum">
@@ -58,7 +60,8 @@ export default function Visit(){
  <em>01　/　3D</em>
  <h1>{tr('Afrosiyob muzeyi','Afrasiab Museum','Музей Афрасиаба','阿夫拉西阿卜博物馆')}</h1>
  <p>{tr('Kirish qismi va devoriy rasmlar zali. Chuqurlik fotosuratlardan baholangan.','Entrance and mural gallery. Depth estimated from photographs.','Вход и зал росписей. Глубина оценена по фотографиям.','正门与壁画厅。纵深根据照片估算。')}</p>
- <a className="primary" href="#collection">{tr('Eksponatlar','Collection','Экспонаты','展品')}　↓</a>
+ <a className="primary" href="#360">{tr('Muzey bo‘ylab 360° sayohat','360° museum tour','Тур по музею 360°','博物馆全景游览 360°')} →</a>
+ <a className="secondary" href="#collection">{tr('Eksponatlar','Collection','Экспонаты','展品')}　↓</a>
  <a className="secondary" href="#tour">{tr('Avvalgi virtual talqin','Earlier virtual interpretation','Прежняя виртуальная интерпретация','原虚拟复原体验')} ↗</a>
  </article>
  <div>

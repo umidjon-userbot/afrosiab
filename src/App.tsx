@@ -90,5 +90,5 @@ export default function App() {
   },[])
   // #gid — the phone audio-guide keypad used with the printed map
   const pad = hash.startsWith('#gid')
-  return <StoreProvider key={pad?"pad":hash==="#tour"?"tour":"visit"}>{pad ? <Suspense fallback={null}><GuidePad /></Suspense> : hash==="#tour" ? <Experience /> : <Suspense fallback={<div className="p-10">Afrosiyob …</div>}><Visit /></Suspense>}</StoreProvider>
+  return <StoreProvider key={pad?"pad":hash==="#tour"?"tour":hash==="#360"?"360":"visit"}>{pad ? <Suspense fallback={null}><GuidePad /></Suspense> : hash==="#tour" ? <Experience /> : <Suspense fallback={<div className="p-10">Afrosiyob …</div>}><Visit /></Suspense>}</StoreProvider>
 }
